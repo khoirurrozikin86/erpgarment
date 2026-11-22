@@ -23,8 +23,8 @@ class CapitalGoodsMutationReportQuery extends MaterialMutationReportQuery
                             ->whereDoesntHave('billOfMaterialComponents')
                             ->whereDoesntHave('category', fn (Builder $q) => $q->whereIn('code', ['RAW', 'FAB', 'ACC', 'PACK', 'FG', 'WIP', 'WASTE'])->orWhereRaw('LOWER(name) = ?', ['finished goods']));
                     });
-            })->with(['unit:id,name,symbol', 'category:id,code,name'])
-            ->select(['products.id', 'products.code', 'products.name', 'products.unit_id', 'products.category_id'])
+            })->with(['unit:id,name,symbol', 'category:id,code,name', 'parentProduct:id,code'])
+            ->select(['products.id', 'products.code', 'products.name', 'products.unit_id', 'products.category_id', 'products.parent_product_id', 'products.color', 'products.size'])
             ->withExists(['category as equipment_source' => fn (Builder $q) => $q->whereIn('code', self::CAPITAL)])
             ->addSelect(['opening_balance' => StockMovement::query()->select('quantity_after')->whereColumn('product_id', 'products.id')->where('created_at', '<', $from)->orderByDesc('created_at')->orderByDesc('id')->limit(1)])
             ->withSum(['stockMovements as quantity_in' => fn (Builder $q) => $q->where('created_at', '>=', $from)->where('created_at', '<', $until)->where('quantity', '>', 0)], 'quantity')

@@ -14,14 +14,16 @@
             </div>
             <input type="hidden" name="search" id="report-export-search" value="">
         </form>
-        <div class="table-responsive"><table id="bc-report-table" class="table table-bordered table-striped align-middle warehouse-return-table">
+        <div class="return-report-table-container">
+            <table id="bc-report-table" class="table table-bordered table-striped align-middle return-report-table" style="width: 100%">
             <thead><tr><th>{{ __('bc_reports.no') }}</th><th>{{ __('bc_reports.reject_no') }}</th><th>{{ __('bc_reports.date') }}</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('bc_reports.item_name') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('bc_reports.unit') }}</th><th>{{ __('bc_reports.quantity') }}</th></tr></thead>
             <tbody></tbody>
-        </table></div>
+            </table>
+        </div>
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.the_period_uses_the_return_date_only_approved_production_returns_to_the_war') }}</p>
     </div>
 </div>
-<style>.warehouse-return-table{font-size:12px}.warehouse-return-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.warehouse-return-table td{white-space:nowrap;padding:12px}.warehouse-return-table .item-name{min-width:360px;white-space:normal}</style>
 @endsection
 
+@include('super.reports.partials.return-table-styles')
 @include('super.reports.partials.datatable', ['reportKey' => 'warehouse-return'])

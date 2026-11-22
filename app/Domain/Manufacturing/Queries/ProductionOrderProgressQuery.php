@@ -2,13 +2,16 @@
 
 namespace App\Domain\Manufacturing\Queries;
 
+use App\Domain\Manufacturing\Services\RawMaterialOrderGroups;
 use App\Models\{GoodsReceipt, MaterialIssueDocument, MaterialRequest, ProductionOrder, ProductionOrderStageEntry, PurchaseOrder, PurchaseRequest, User};
-use App\Support\DisplayNumber;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 
 class ProductionOrderProgressQuery
 {
     public const STAGES = ['cutting', 'sewing', 'packing', 'finishing'];
+
+    public function __construct(private readonly RawMaterialOrderGroups $materialGroups) {}
 
     public function documents(ProductionOrder $order, Collection $lines, User $user): array
     {
@@ -50,12 +53,12 @@ class ProductionOrderProgressQuery
                 'mis' => ['items.requestItem', 'items.rawMaterialOrderItem.sourceMaterial'],
                 default => [],
             };
-            $sections[$key] = $query->with(['items.product.unit', 'items.product.parentProduct:id,name', ...$relations])
+            $sections[$key] = $query->with(['items.product.unit', 'items.product.parentProduct:id,code,name', 'items.product.variants:id,parent_product_id,code,variant_key', ...$relations])
                 ->orderBy($date)->orderBy('id')->get()
                 ->map(fn ($document) => [
                     'number' => $document->number,
                     'date' => $document->{$date}?->format('d/m/Y'),
-                    'status' => $document->{$status} ?? 'pending',
+                    'status' => $this->documentStatus($key, $document->{$status} ?? 'pending'),
                     'items' => $this->itemQuantities($document->items, $key),
                 ]);
         }
@@ -73,6 +76,35 @@ class ProductionOrderProgressQuery
             ->groupBy('production_order_id')->map(fn (Collection $stages) => $stages->keyBy('stage'));
     }
 
+    public function variantProgress(Collection $lines, Collection $stageTotals): Collection
+    {
+        return $lines->groupBy(fn ($line) => json_encode([$line->output_product_id, $line->model_style, $line->line_color, $line->line_size]))
+            ->map(function (Collection $variantLines) use ($stageTotals) {
+                $target = $variantLines->sum('planned_quantity');
+                $quantities = collect(self::STAGES)->mapWithKeys(fn ($stage) => [
+                    $stage => $variantLines->sum(fn ($line) => $stageTotals->get($line->id)?->get($stage)?->quantity ?? 0),
+                ]);
+                $recorded = collect(self::STAGES)->mapWithKeys(fn ($stage) => [
+                    $stage => $variantLines->contains(fn ($line) => $stageTotals->get($line->id)?->has($stage) ?? false),
+                ]);
+
+                return [
+                    'line' => $variantLines->first(),
+                    'target' => $target,
+                    'quantities' => $quantities,
+                    'recorded' => $recorded,
+                    'remaining' => max(0, round($target - $quantities['finishing'], 4)),
+                ];
+            });
+    }
+
+    private function documentStatus(string $kind, string $status): string
+    {
+        $translation = 'production_progress.'.($kind === 'mis' ? 'mis_statuses.' : 'statuses.').$status;
+
+        return Lang::has($translation) ? __($translation) : $status;
+    }
+
     private function itemQuantities(Collection $items, string $kind): Collection
     {
         return $items->map(function ($item) use ($kind) {
@@ -88,6 +120,7 @@ class ProductionOrderProgressQuery
 
             return [
                 'parent_id' => $product?->parent_product_id ?: $item->product_id,
+                ...$this->materialGroups->itemCodes($product, $color, $size),
                 'unit_id' => $product?->unit_id,
                 'unit' => $product?->unit?->symbol ?: $product?->unit?->name,
                 'name' => $product?->parentProduct?->name ?? $product?->name ?? '—',
@@ -96,16 +129,21 @@ class ProductionOrderProgressQuery
                 'quantity' => $item->quantity,
             ];
         })->groupBy(fn (array $line) => json_encode([
-            $line['parent_id'], $line['unit_id'], mb_strtolower($line['color'] ?? ''), mb_strtolower($line['size'] ?? ''),
+            $line['parent_id'], $line['sku_code'], $line['unit_id'], mb_strtolower($line['color'] ?? ''), mb_strtolower($line['size'] ?? ''),
         ]))->map(function (Collection $lines) {
             $first = $lines->first();
 
+            $total = round($lines->sum('quantity'), 4);
+
             return [
+                'parent_code' => $first['parent_code'],
+                'sku_code' => $first['sku_code'],
                 'name' => $first['name'],
                 'color' => $first['color'],
                 'size' => $first['size'],
-                'quantity' => trim(DisplayNumber::format($lines->sum('quantity'), 4).' '.$first['unit']),
+                'quantity' => $total,
+                'unit' => $first['unit'],
             ];
-        })->sortBy([['name', 'asc'], ['color', 'asc'], ['size', 'asc']])->values();
+        })->sortBy([['name', 'asc'], ['color', 'asc'], ['size', 'asc'], ['sku_code', 'asc']])->values();
     }
 }

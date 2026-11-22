@@ -22,9 +22,17 @@ class BcReportDataTable
             $variantColumns = $report === 'finished-goods-mutation' ? ['products.color', 'products.size'] : [null, null];
             return [null, $parentCode, 'products.code', 'products.name', $document('name', 'products', 'category_id', 'categories'), ...$variantColumns, null, null, 'opening_balance', null, null, null, null, 'counted_quantity', 'count_difference', 'count_number'];
         }
-        if (in_array($report, ['reject-scrap-mutation', 'capital-goods-mutation'], true)) {
-            // Formula-derived balances remain display-only, using the original report values().
-            return [null, 'products.code', 'products.name', $document('name', 'products', 'category_id', 'categories'), null, null, 'opening_balance', null, null, null, null, 'counted_quantity', 'count_difference', 'count_number'];
+        if (in_array($report, ['capital-goods-mutation', 'reject-scrap-mutation'], true)) {
+            return [
+                null,
+                'COALESCE((SELECT parent.code FROM products parent WHERE parent.id = products.parent_product_id), products.code)',
+                'CASE WHEN products.parent_product_id IS NOT NULL THEN products.code END',
+                'products.name',
+                $document('name', 'products', 'category_id', 'categories'),
+                'CASE WHEN products.parent_product_id IS NOT NULL THEN products.color END',
+                'CASE WHEN products.parent_product_id IS NOT NULL THEN products.size END',
+                null, null, 'opening_balance', null, null, null, null, 'counted_quantity', 'count_difference', 'count_number',
+            ];
         }
         return match ($report) {
             'incoming' => [null,
@@ -41,7 +49,7 @@ class BcReportDataTable
                 $document('currency', 'goods_receipt_items', 'goods_receipt_id', 'goods_receipts')],
             'outgoing' => [null, null, null, null, 'number', 'document_date', 'recipient', null, 'parent_code', 'sku_code', 'item_name', 'category_name', 'color', 'size', 'unit', 'quantity', 'unit_price', 'total_amount'],
             'wip-position' => [null, 'mo_number', 'style_code', "CONCAT(code, '/', position)", 'name', 'category_name', 'color', 'size', 'planned_quantity', 'symbol', 'quantity', null],
-            'production-plan' => [null, 'number', 'po_date', $product('code', 'production_orders', 'output_product_id'), $product('name', 'production_orders', 'output_product_id'), $product('color', 'production_orders', 'output_product_id'), $product('size', 'production_orders', 'output_product_id'), 'planned_quantity', 'report_rejected', 'report_produced', 'report_shipped'],
+            'production-plan' => [null, 'number', 'po_date', $parentCode('production_orders', 'output_product_id'), $skuCode('production_orders', 'output_product_id'), $product('name', 'production_orders', 'output_product_id'), $product('color', 'production_orders', 'output_product_id'), $product('size', 'production_orders', 'output_product_id'), 'planned_quantity', 'report_rejected', 'report_produced', 'report_shipped'],
             'daily-production-status' => [
                 $document('name', 'production_orders', 'customer_id', 'customers'), 'number', 'buyer_po_number',
                 'COALESCE(production_orders.style_code, '.$product('style_code', 'production_orders', 'output_product_id').')',

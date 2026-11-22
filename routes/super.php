@@ -539,6 +539,12 @@ Route::middleware(['auth'])
             Route::middleware('permission:purchase-requests.approve')->put('/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('reject');
         });
 
+        Route::prefix('purchase-order-check')->name('purchase-order-check.')->middleware('permission:purchase-orders.view')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\PurchaseOrderCheckController::class, 'index'])->name('index');
+            Route::get('/dt', [\App\Http\Controllers\Admin\PurchaseOrderCheckController::class, 'datatable'])->name('dt');
+            Route::get('/{purchaseOrder}', [\App\Http\Controllers\Admin\PurchaseOrderCheckController::class, 'show'])->whereNumber('purchaseOrder')->name('show');
+        });
+
         Route::prefix('purchase-orders')->name('purchase-orders.')->group(function () {
             Route::middleware('permission:purchase-orders.view')->get('/', [PurchaseOrderController::class, 'index'])->name('index');
             Route::middleware('permission:purchase-orders.view')->get('/dt', [PurchaseOrderController::class, 'dt'])->name('dt');
@@ -1170,6 +1176,12 @@ Route::middleware(['auth'])
                 Route::middleware('permission:products.view')
                     ->get('/dt', [ProductController::class, 'dt'])
                     ->name('dt');
+
+                Route::middleware('permission:products.view')->group(function () {
+                    Route::get('/qr-labels', [\App\Http\Controllers\Admin\ProductQrLabelController::class, 'index'])->name('qr.index');
+                    Route::post('/qr-labels/print', [\App\Http\Controllers\Admin\ProductQrLabelController::class, 'print'])->name('qr.print');
+                    Route::get('/qr/{product}', [\App\Http\Controllers\Admin\ProductQrLabelController::class, 'show'])->name('qr.show');
+                });
 
                 Route::middleware('permission:products.view')->get('/{product}/variants', [ProductController::class, 'variants'])->name('variants');
                 Route::middleware('permission:products.create')->post('/{product}/variants', [ProductController::class, 'storeVariant'])->name('variants.store');

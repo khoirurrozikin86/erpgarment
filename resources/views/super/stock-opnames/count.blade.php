@@ -20,6 +20,20 @@
     @endif
     <div class="alert alert-info">{{ __('ui.workflow.count_instructions') }}</div>
 
+    <div class="card card-body mb-3">
+        <h6 class="mb-2">{{ __('product_qr.scan') }}</h6>
+        <form id="opname-qr-form">
+            <label class="form-label" for="opname-qr-input">{{ __('product_qr.scan_input') }}</label>
+            <div class="d-flex flex-wrap gap-2">
+                <input type="text" class="form-control form-control-sm w-auto flex-grow-1" id="opname-qr-input" autocomplete="off" maxlength="2048" required>
+                <button type="submit" class="btn btn-outline-primary btn-sm">{{ __('ui.common.search') }}</button>
+                <button type="button" class="btn btn-primary btn-sm" id="opname-qr-camera">{{ __('product_qr.camera') }}</button>
+            </div>
+        </form>
+        <p class="small text-danger mb-0 mt-2" id="opname-qr-status" role="status" hidden></p>
+        <div id="opname-qr-reader" class="mt-3 mx-auto w-100" style="max-width: 360px" hidden></div>
+    </div>
+
     <form id="stockOpnameCountForm">
         @csrf
         <div class="card mb-3"><div class="card-body">
@@ -27,7 +41,7 @@
                 <thead><tr><th>{{ __('variants.stock_parent_code') }} / {{ __('variants.stock_sku') }}</th><th>{{ __('ui.common.item') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th class="text-end">{{ __('ui.workflow.system_balance_at_count') }}</th><th style="width:220px">{{ __('ui.workflow.physical_count_result') }}</th><th class="text-end">{{ __('ui.common.difference') }}</th></tr></thead>
                 <tbody>
                     @foreach ($stockOpname->items as $index => $item)
-                        <tr class="opname-count-row" data-system="{{ $item->system_quantity }}">
+                        <tr class="opname-count-row" data-product-id="{{ $item->product?->id }}" data-product-code="{{ $item->product?->code }}" data-system="{{ $item->system_quantity }}">
                             <td>
                                 <div class="fw-semibold">{{ $item->product?->parentProduct?->code ?? $item->product?->code ?? '—' }}</div>
                                 @if ($item->product?->parentProduct)
@@ -53,8 +67,101 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('assets/js/html5-qrcode/html5-qrcode.min.js') }}"></script>
     <script>
         $(function() {
+            const scanForm = document.getElementById('opname-qr-form');
+            const input = document.getElementById('opname-qr-input');
+            const status = document.getElementById('opname-qr-status');
+            const camera = document.getElementById('opname-qr-camera');
+            const reader = document.getElementById('opname-qr-reader');
+            const detailUrl = new URL(@json(route('super.products.qr.show', ['product' => '__ITEM__'])), location.href);
+            const detailPrefix = detailUrl.pathname.split('__ITEM__')[0];
+            const rows = [...document.querySelectorAll('.opname-count-row[data-product-id]')];
+            const byId = new Map(rows.filter(row => row.dataset.productId).map(row => [row.dataset.productId, row]));
+            const byCode = new Map(rows.filter(row => row.dataset.productCode).map(row => [row.dataset.productCode, row]));
+            let selectedRow;
+            let scanner;
+            let scanning = false;
+
+            function showStatus(message = '') {
+                status.textContent = message;
+                status.hidden = !message;
+            }
+
+            function selectRow(value) {
+                const code = value.trim();
+                let row = byCode.get(code);
+                if (!row && /^https?:\/\//i.test(code)) {
+                    try {
+                        const url = new URL(code);
+                        const id = url.pathname.slice(detailPrefix.length);
+                        if (url.origin === detailUrl.origin && url.pathname.startsWith(detailPrefix) && /^[0-9]+$/.test(id)) {
+                            row = byId.get(id);
+                        }
+                    } catch {
+                        // Invalid scan text is handled by the missing-item message.
+                    }
+                }
+                if (!row) {
+                    showStatus(@json(__('product_qr.scan_not_found')));
+                    return;
+                }
+
+                showStatus();
+                selectedRow?.classList.remove('table-primary');
+                selectedRow = row;
+                row.classList.add('table-primary');
+                row.scrollIntoView({block: 'center'});
+                const quantity = row.querySelector('.counted-quantity');
+                quantity.focus({preventScroll: true});
+                quantity.select();
+                input.value = '';
+            }
+
+            async function stopScanner() {
+                if (!scanning) return;
+                scanning = false;
+                camera.disabled = true;
+                try {
+                    await scanner.stop();
+                } catch {
+                    showStatus(@json(__('product_qr.camera_unavailable')));
+                } finally {
+                    reader.hidden = true;
+                    camera.textContent = @json(__('product_qr.camera'));
+                    camera.disabled = false;
+                }
+            }
+
+            scanForm.addEventListener('submit', event => {
+                event.preventDefault();
+                selectRow(input.value);
+            });
+            camera.addEventListener('click', async () => {
+                if (scanning) {
+                    await stopScanner();
+                    return;
+                }
+
+                showStatus();
+                camera.disabled = true;
+                reader.hidden = false;
+                try {
+                    scanner ??= new Html5Qrcode(reader.id);
+                    await scanner.start({facingMode: 'environment'}, {fps: 10}, value => {
+                        if (scanning) void stopScanner().then(() => selectRow(value));
+                    }, () => {});
+                    scanning = true;
+                    camera.textContent = @json(__('product_qr.camera_close'));
+                } catch {
+                    reader.hidden = true;
+                    showStatus(@json(__('product_qr.camera_unavailable')));
+                } finally {
+                    camera.disabled = false;
+                }
+            });
+
             const format = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(value);
             $('.counted-quantity').on('input', function() {
                 const row = $(this).closest('.opname-count-row');

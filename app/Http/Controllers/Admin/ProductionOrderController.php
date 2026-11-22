@@ -6,6 +6,7 @@ use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Manufacturing\Queries\ProductionOrderProgressQuery;
 use App\Exports\MaterialOrdersExport;
+use App\Exports\ProductionOrderProgressExport;
 use App\Domain\Manufacturing\Actions\CreateProductionOrderAction;
 use App\Domain\Manufacturing\Actions\UpdateMaterialOrderAction;
 use App\Domain\Manufacturing\Actions\RecordProductionStageAction;
@@ -404,7 +405,16 @@ class ProductionOrderController extends Controller
         $stageTotals = $query->stages($lines);
         $stages = ProductionOrderProgressQuery::STAGES;
 
-        return view('super.production-orders.progress', compact('order', 'lines', 'documents', 'stageTotals', 'stages'));
+        $progress = $query->variantProgress($lines, $stageTotals);
+        $started = $stageTotals->flatMap(fn ($totals) => $totals->values())->pluck('started_at')->filter()->sort()->first();
+
+        if ($request->query('export') === 'excel') {
+            $number = preg_replace('/[^A-Za-z0-9_-]/', '-', $order->number);
+
+            return Excel::download(new ProductionOrderProgressExport($order->number, $progress, $documents), "production-progress-{$number}.xlsx");
+        }
+
+        return view('super.production-orders.progress', compact('order', 'documents', 'progress', 'started', 'stages'));
     }
 
     public function show(ProductionOrder $productionOrder, CompanyContext $company): JsonResponse

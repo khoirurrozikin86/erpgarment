@@ -31,6 +31,10 @@
 
             <div class="mobile-list-actions d-flex flex-wrap gap-2">
                 @can('products.view')
+                    <a href="{{ route('super.products.qr.index') }}" class="btn btn-outline-primary" title="{{ __('product_qr.labels') }}">
+                        <i class="fas fa-qrcode me-1" aria-hidden="true"></i>
+                        <span class="mobile-list-action-label">{{ __('product_qr.labels') }}</span>
+                    </a>
                     <a href="{{ route('super.products.export') }}" class="btn btn-outline-success">
                         <i class="fas fa-file-export me-1"></i>
                         <span class="mobile-list-action-label">{{ __('ui.common.export_excel') }}</span></a>

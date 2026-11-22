@@ -23,6 +23,19 @@ $(function () {
             data.classes.forEach((className, index) => { row.cells[index].className = className; });
         }
     });
+    const returnTableContainer = document.querySelector('.return-report-table-container');
+    if (returnTableContainer && typeof ResizeObserver === 'function') {
+        let lastWidth = returnTableContainer.clientWidth;
+        const observer = new ResizeObserver(() => {
+            const width = returnTableContainer.clientWidth;
+            if (!width || width === lastWidth) return;
+
+            lastWidth = width;
+            table.columns.adjust();
+        });
+        observer.observe(returnTableContainer);
+    }
+
     const exportSearch = document.getElementById('report-export-search');
     table.on('search.dt', function () { exportSearch.value = table.search(); });
     exportSearch.value = table.search();

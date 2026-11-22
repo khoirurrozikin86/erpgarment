@@ -102,13 +102,7 @@ class PurchaseOrderController extends Controller
 
                 return '<div class="d-flex flex-wrap gap-1" style="max-width:24rem;max-height:4.25rem;overflow:auto">' . $items . '</div>';
             })
-            ->addColumn('status_label', fn (PurchaseOrder $order) => match ($order->status) {
-                'issued' => '<span class="badge bg-primary">' . __('ui.workflow.issued') . '</span>',
-                'partially_received' => '<span class="badge bg-info text-dark">' . __('ui.workflow.receive_partial') . '</span>',
-                'received' => '<span class="badge bg-success">' . __('ui.workflow.received_complete') . '</span>',
-                'cancelled' => '<span class="badge bg-danger">' . __('ui.common.cancelled') . '</span>',
-                default => '<span class="badge bg-secondary">' . __('ui.workflow.draft') . '</span>',
-            })
+            ->addColumn('status_label', fn (PurchaseOrder $order) => view('super.purchase-orders.partials.status', ['status' => $order->status])->render())
             ->addColumn('actions', function (PurchaseOrder $order) {
                 $buttons = '<div class="d-inline-flex align-items-center justify-content-end gap-2 text-nowrap">'
                     . '<button type="button" class="btn btn-link btn-sm p-0 text-secondary btn-view-purchase-order" data-url="' . e(route('super.purchase-orders.show', $order)) . '" title="' . e(__('ui.workflow.view_detail')) . '" aria-label="' . e(__('ui.workflow.view_detail')) . '"><i data-feather="eye" class="icon-sm"></i></button>';

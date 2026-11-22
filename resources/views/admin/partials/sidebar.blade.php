@@ -113,6 +113,7 @@
                     @endcan
                     @can('purchase-orders.view')
                         <li class="nav-item"><a href="{{ route('super.purchase-orders.index') }}" class="nav-link {{ request()->routeIs('super.purchase-orders.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-bag"></i><span class="link-title">{{ __('ui.nav.purchase_orders') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.purchase-order-check.index') }}" class="nav-link {{ request()->routeIs('super.purchase-order-check.*') ? 'active' : '' }}"><i class="link-icon" data-feather="check-square"></i><span class="link-title">{{ __('purchase_order_check.title') }}</span></a></li>
                     @endcan
                 </x-sidebar-group>
             @endcanany
@@ -384,6 +385,8 @@
     const input = document.getElementById('sidebar-menu-search');
     const list = document.getElementById('sidebar-menu-list');
     const empty = document.getElementById('sidebar-search-empty');
+    const sidebarBody = list.closest('.sidebar-body');
+    const scrollKey = 'erp.sidebar.scrollTop';
     const normalize = text => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
     const groups = [];
     const headings = [...list.querySelectorAll('[data-sidebar-section]')];
@@ -450,6 +453,36 @@
         empty.hidden = count > 0 || !searching;
     }
     filter();
+
+    window.addEventListener('pagehide', () => {
+        if (normalize(input.value)) return;
+
+        try {
+            sessionStorage.setItem(scrollKey, String(sidebarBody.scrollTop));
+        } catch {
+            // The sidebar itself remains usable when storage is unavailable.
+        }
+    });
+
+    requestAnimationFrame(() => {
+        try {
+            const savedScroll = sessionStorage.getItem(scrollKey);
+            if (savedScroll !== null) sidebarBody.scrollTop = Number(savedScroll) || 0;
+        } catch {
+            // The active link can still be brought into view.
+        }
+
+        if (!active || active.getClientRects().length === 0) return;
+
+        const viewport = sidebarBody.getBoundingClientRect();
+        const link = active.getBoundingClientRect();
+        if (link.top < viewport.top) {
+            sidebarBody.scrollTop -= viewport.top - link.top;
+        } else if (link.bottom > viewport.bottom) {
+            sidebarBody.scrollTop += link.bottom - viewport.bottom;
+        }
+    });
+
     input.addEventListener('input', filter);
     function clear() { input.value = ''; filter(); input.focus(); }
     input.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
