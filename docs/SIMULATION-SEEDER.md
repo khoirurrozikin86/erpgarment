@@ -15,7 +15,7 @@ Seeder memilih perusahaan aktif berkode `SD001`, atau perusahaan aktif pertama. 
 | PO Buyer | `SIM-BUYER-001` |
 | Production Order | `SIM-MO-001`, satu header dengan tiga detail style `SIM-POLO` |
 | Detail produksi | BLACK/S, BLACK/M, NAVY/M, masing-masing 25 PCS |
-| BOM | Satu BOM General berbasis style. Cutting memakai kain per warna, Sewing memakai label per ukuran, dan Finishing memakai polybag bersama. |
+| BOM | Satu BOM General berbasis style. Cutting memakai kain sesuai warna. Sewing memakai label ukuran, care label, label merek, dan dua kancing sesuai warna. Finishing memakai stiker warna, polybag, dan hangtag. |
 | Pembelian | Satu MR pengadaan, satu PR, dan satu PO supplier untuk material semua varian |
 | Gudang | Satu penerimaan yang disetujui, satu Order Bahan Baku, dan satu MIS |
 | Produksi dan pengiriman | Cutting, Sewing, Packing, dan Barang Jadi per detail MO, lalu satu Surat Jalan dengan tiga baris |

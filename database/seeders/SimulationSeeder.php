@@ -39,7 +39,7 @@ class SimulationSeeder extends Seeder
         if (!$company) throw new RuntimeException('Jalankan DatabaseSeeder terlebih dahulu: perusahaan aktif belum tersedia.');
         $this->companyId = $company->id;
         $this->date = now()->toDateString();
-        $marker = 'SIMULATION-V5-COMPANY-'.$company->id;
+        $marker = 'SIMULATION-V6-COMPANY-'.$company->id;
 
         try {
             $context->set($company);
@@ -55,6 +55,7 @@ class SimulationSeeder extends Seeder
                     'SIMULATION-V2-COMPANY-'.$company->id,
                     'SIMULATION-V3-COMPANY-'.$company->id,
                     'SIMULATION-V4-COMPANY-'.$company->id,
+                    'SIMULATION-V5-COMPANY-'.$company->id,
                 ])->exists() || ProductionOrder::where('company_id', $company->id)
                     ->where(fn ($query) => $query->where('number', self::MO_NUMBER)->orWhere('number', 'like', 'SIM2-MO-%')->orWhere('number', 'SIM3-MO-PENDING'))->exists()) {
                     throw new RuntimeException('Simulasi lama masih tersedia. Gunakan database demo kosong untuk skenario satu PO dan satu MO.');
@@ -101,9 +102,14 @@ class SimulationSeeder extends Seeder
         }
         foreach ([
             ['FABRIC', 'Kain polo', 'FAB', 'MTR', 'fabric', 40000],
-            ['LABEL', 'Label polo', 'ACC', 'PCS', 'accessory', 1000],
+            ['SIZE-LABEL', 'Label ukuran polo', 'ACC', 'PCS', 'accessory', 1000],
+            ['CARE-LABEL', 'Care label polo', 'ACC', 'PCS', 'accessory', 750],
+            ['MAIN-LABEL', 'Label merek polo', 'ACC', 'PCS', 'accessory', 1000],
+            ['BUTTON', 'Kancing polo', 'ACC', 'PCS', 'accessory', 500],
             ['POLO', 'Polo shirt hasil produksi', 'FG', 'PCS', 'finished_good', 65000],
             ['POLYBAG', 'Polybag polo', 'PACK', 'PCS', 'packaging', 500],
+            ['COLOR-STICKER', 'Stiker warna polo', 'PACK', 'PCS', 'packaging', 250],
+            ['HANGTAG', 'Hangtag polo', 'PACK', 'PCS', 'packaging', 500],
         ] as [$key, $name, $category, $unit, $type, $price]) {
             $this->products[$key] = Product::firstOrCreate(['code' => 'SIM-'.$key], ['name' => 'SIM-'.$name,
                 'category_id' => Category::where('code', $category)->value('id'), 'unit_id' => Unit::where('code', $unit)->value('id'),
@@ -126,17 +132,27 @@ class SimulationSeeder extends Seeder
                 'product_id' => $this->id('FABRIC'), 'applies_to_color' => $color,
                 'quantity' => 1, 'wastage_percent' => 0, 'operation' => 'Cutting',
             ]);
+            $bom->items()->create([
+                'product_id' => $this->id('BUTTON'), 'applies_to_color' => $color,
+                'quantity' => 2, 'wastage_percent' => 0, 'operation' => 'Sewing',
+            ]);
+            $bom->items()->create([
+                'product_id' => $this->id('COLOR-STICKER'), 'applies_to_color' => $color,
+                'quantity' => 1, 'wastage_percent' => 0, 'operation' => 'Finishing',
+            ]);
         }
         foreach (['S', 'M'] as $size) {
             $bom->items()->create([
-                'product_id' => $this->id('LABEL'), 'applies_to_size' => $size,
+                'product_id' => $this->id('SIZE-LABEL'), 'applies_to_size' => $size,
                 'quantity' => 1, 'wastage_percent' => 0, 'operation' => 'Sewing',
             ]);
         }
-        $bom->items()->create([
-            'product_id' => $this->id('POLYBAG'), 'quantity' => 1,
-            'wastage_percent' => 0, 'operation' => 'Finishing',
-        ]);
+        foreach (['CARE-LABEL' => 'Sewing', 'MAIN-LABEL' => 'Sewing', 'POLYBAG' => 'Finishing', 'HANGTAG' => 'Finishing'] as $key => $operation) {
+            $bom->items()->create([
+                'product_id' => $this->id($key), 'quantity' => 1,
+                'wastage_percent' => 0, 'operation' => $operation,
+            ]);
+        }
 
         $orders = new \Illuminate\Database\Eloquent\Collection();
         foreach ($combinations as $color => $sizes) {
@@ -199,7 +215,7 @@ class SimulationSeeder extends Seeder
         foreach ($orders as $order) {
             $base = ['production_order_id' => $order->id, 'material_waste_quantity' => 0];
             $fabric = $order->materials->firstWhere('operation', 'Cutting');
-            $label = $order->materials->firstWhere('operation', 'Sewing');
+            $label = $order->materials->firstWhere('product_id', $this->id('SIZE-LABEL'));
             app(Manufacturing\SaveCuttingAction::class)->create($base + [
                 'material_product_id' => $fabric->product_id, 'input_quantity' => self::QUANTITY_PER_VARIANT,
                 'send_to_sewing' => 24, 'rejected_quantity' => 1, 'cutting_date' => $this->date,
