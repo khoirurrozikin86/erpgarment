@@ -2,6 +2,7 @@
 
 namespace App\Domain\Accounting\Actions;
 
+use App\Domain\Accounting\Services\AccountingPeriodLock;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Models\ChartOfAccount;
@@ -11,13 +12,15 @@ use Illuminate\Validation\ValidationException;
 
 class PostJournalEntryAction
 {
-    public function __construct(private CompanyContext $company, private AuditLogService $auditLog) {}
+    public function __construct(private CompanyContext $company, private AuditLogService $auditLog, private AccountingPeriodLock $periods) {}
 
     public function __invoke(JournalEntry $entry, int $userId): JournalEntry
     {
         return DB::transaction(function () use ($entry, $userId) {
+            $this->periods->lockCompany();
             $entry = JournalEntry::query()->where('company_id', $this->company->id())->lockForUpdate()->with('lines')->findOrFail($entry->id);
             if ($entry->status !== 'draft') throw ValidationException::withMessages(['entry' => 'Hanya jurnal draft yang dapat diposting.']);
+            $this->periods->ensureOpen($entry->journal_date);
 
             $debit = $credit = 0;
             foreach ($entry->lines as $line) {

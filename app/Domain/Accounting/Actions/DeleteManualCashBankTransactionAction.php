@@ -17,6 +17,12 @@ class DeleteManualCashBankTransactionAction
     {
         DB::transaction(function () use ($transaction, $userId) {
             $transaction = CashBankTransaction::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($transaction->id);
+            if ($transaction->opening_document_payment_id) {
+                throw ValidationException::withMessages(['transaction' => __('ui.opening_documents.payment_managed')]);
+            }
+            if ($transaction->customer_invoice_receipt_id) {
+                throw ValidationException::withMessages(['transaction' => __('ui.customer_invoice.payment_managed')]);
+            }
             if ($transaction->supplier_payment_id) {
                 throw ValidationException::withMessages(['transaction' => 'Mutasi otomatis dari Payable tidak dapat dihapus dari halaman Cash & Bank.']);
             }

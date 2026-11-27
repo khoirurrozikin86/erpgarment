@@ -53,6 +53,8 @@ class CashBankController extends Controller
             })
             ->addColumn('source_number', function ($transaction) {
                 if ($transaction->supplierPayment?->goodsReceipt?->number) return __('ui.modules.receipt_number_prefix', ['number' => $transaction->supplierPayment->goodsReceipt->number]);
+                if ($transaction->customerInvoiceReceipt?->invoice) return $transaction->customerInvoiceReceipt->invoice->number;
+                if ($transaction->openingDocumentPayment?->document) return $transaction->openingDocumentPayment->document->number;
                 return __('ui.modules.manual_source');
             })
             ->addColumn('direction_label', fn($transaction) => $transaction->direction === 'in'
@@ -61,6 +63,12 @@ class CashBankController extends Controller
             ->addColumn('amount_signed', fn($transaction) => ($transaction->direction === 'out' ? -1 : 1) * (float) $transaction->amount)
             ->addColumn('creator_name', fn($transaction) => $transaction->creator?->name ?? '—')
             ->addColumn('actions', function ($transaction) {
+                if ($transaction->opening_document_payment_id) {
+                    return '<span class="text-muted" title="' . e(__('ui.opening_documents.payment_managed')) . '"><i data-feather="link-2"></i></span>';
+                }
+                if ($transaction->customer_invoice_receipt_id) {
+                    return '<span class="text-muted" title="' . e(__('ui.customer_invoice.payment_managed')) . '"><i data-feather="link-2"></i></span>';
+                }
                 if ($transaction->supplier_payment_id) {
                     $title = __('ui.modules.managed_payable');
                     return '<span class="text-muted" title="' . e($title) . '"><i data-feather="link-2"></i></span>';

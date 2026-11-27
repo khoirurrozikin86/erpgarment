@@ -3,6 +3,7 @@
 namespace App\Domain\Accounting\Actions;
 
 use App\Domain\Accounting\DTOs\JournalEntryData;
+use App\Domain\Accounting\Services\AccountingPeriodLock;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Settings\Services\DocumentNumberService;
@@ -13,12 +14,13 @@ use Illuminate\Validation\ValidationException;
 
 class CreateJournalEntryAction
 {
-    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog) {}
+    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog, private AccountingPeriodLock $periods) {}
 
     public function __invoke(JournalEntryData $data, int $userId): JournalEntry
     {
         return DB::transaction(function () use ($data, $userId) {
             $attributes = $data->attributes;
+            $this->periods->ensureOpen($attributes['journal_date']);
             $lines = $attributes['lines'];
             [$debitCents, $creditCents] = $this->validateAndTotal($lines);
             if ($debitCents !== $creditCents || $debitCents <= 0) {

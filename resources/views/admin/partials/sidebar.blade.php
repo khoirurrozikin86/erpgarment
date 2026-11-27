@@ -352,13 +352,19 @@
                 </x-sidebar-group>
             @endcan
 
-            @canany(['chart-of-accounts.view', 'journal.view', 'account-payable.view', 'cash-bank.view', 'cash-bank-report.view', 'profit-loss.view'])
+            @canany(['chart-of-accounts.view', 'journal.view', 'account-payable.view', 'customer-invoice.view', 'cash-bank.view', 'cash-bank-report.view', 'profit-loss.view', 'accounting-period.close', 'opening-balance.post'])
                 <x-sidebar-group :label="__('ui.nav.accounting')" icon="book-open">
                     @can('chart-of-accounts.view')
                         <li class="nav-item"><a href="{{ route('super.chart-of-accounts.index') }}" class="nav-link {{ request()->routeIs('super.chart-of-accounts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="list"></i><span class="link-title">{{ __('ui.nav.chart_of_accounts') }}</span></a></li>
                     @endcan
+                    @can('opening-balance.post')
+                        <li class="nav-item"><a href="{{ route('super.opening-balance.index') }}" class="nav-link {{ request()->routeIs('super.opening-balance.*') ? 'active' : '' }}"><i class="link-icon" data-feather="flag"></i><span class="link-title">{{ __('ui.opening_balance.title') }}</span></a></li>
+                    @endcan
                     @can('journal.view')
                         <li class="nav-item"><a href="{{ route('super.journals.index') }}" class="nav-link {{ request()->routeIs('super.journals.*') ? 'active' : '' }}"><i class="link-icon" data-feather="book-open"></i><span class="link-title">{{ __('ui.nav.journals') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.general-ledger.index') }}" class="nav-link {{ request()->routeIs('super.general-ledger.index') ? 'active' : '' }}"><i class="link-icon" data-feather="book"></i><span class="link-title">{{ __('ui.nav.general_ledger') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.trial-balance.index') }}" class="nav-link {{ request()->routeIs('super.trial-balance.index') ? 'active' : '' }}"><i class="link-icon" data-feather="columns"></i><span class="link-title">{{ __('ui.nav.trial_balance') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.balance-sheet.index') }}" class="nav-link {{ request()->routeIs('super.balance-sheet.index') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.nav.balance_sheet') }}</span></a></li>
                     @endcan
                     @can('account-payable.view')
                         <li class="nav-item"><a href="{{ route('super.account-payable.index') }}" class="nav-link {{ request()->routeIs('super.account-payable.*') ? 'active' : '' }}"><i class="link-icon" data-feather="credit-card"></i><span class="link-title">{{ __('ui.nav.accounts_payable') }}</span></a></li>
@@ -366,11 +372,17 @@
                     @can('cash-bank.view')
                         <li class="nav-item"><a href="{{ route('super.cash-bank.index') }}" class="nav-link {{ request()->routeIs('super.cash-bank.*') ? 'active' : '' }}"><i class="link-icon" data-feather="briefcase"></i><span class="link-title">{{ __('ui.nav.cash_bank') }}</span></a></li>
                     @endcan
+                    @can('customer-invoice.view')
+                        <li class="nav-item"><a href="{{ route('super.customer-invoices.index') }}" class="nav-link {{ request()->routeIs('super.customer-invoices.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.customer_invoice.receivables') }}</span></a></li>
+                    @endcan
                     @can('cash-bank-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.cash-bank.index') }}" class="nav-link {{ request()->routeIs('super.reports.cash-bank.*') ? 'active' : '' }}"><i class="link-icon" data-feather="dollar-sign"></i><span class="link-title">{{ __('ui.nav.cash_bank_report') }}</span></a></li>
                     @endcan
                     @can('profit-loss.view')
                         <li class="nav-item"><a href="{{ route('super.profit-loss.index') }}" class="nav-link {{ request()->routeIs('super.profit-loss.*') ? 'active' : '' }}"><i class="link-icon" data-feather="trending-up"></i><span class="link-title">{{ __('ui.nav.profit_loss') }}</span></a></li>
+                    @endcan
+                    @can('accounting-period.close')
+                        <li class="nav-item"><a href="{{ route('super.accounting-periods.index') }}" class="nav-link {{ request()->routeIs('super.accounting-periods.*') ? 'active' : '' }}"><i class="link-icon" data-feather="lock"></i><span class="link-title">{{ __('ui.accounting_period.title') }}</span></a></li>
                     @endcan
                 </x-sidebar-group>
             @endcanany

@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class AutomaticJournalService
 {
-    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog) {}
+    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog, private AccountingPeriodLock $periods) {}
 
     public function recordManualCashBankTransaction(\App\Models\CashBankTransaction $transaction, int $userId): JournalEntry
     {
@@ -291,29 +291,37 @@ class AutomaticJournalService
             total: (float) $entry->total_debit,
             userId: $userId,
             sourceAction: 'reversal-' . $entry->id,
+            originalDate: $entry->journal_date,
         );
     }
 
-    private function createPosted(string $sourceType, int $sourceId, $date, ?string $reference, string $description, array $lines, float $total, int $userId, string $sourceAction): JournalEntry
+    private function createPosted(string $sourceType, int $sourceId, $date, ?string $reference, string $description, array $lines, float $total, int $userId, string $sourceAction, $originalDate = null): JournalEntry
     {
-        $entry = JournalEntry::create([
-            'company_id' => $this->company->id(),
-            'number' => $this->numbers->generate('journal_entry'),
-            'journal_date' => $date,
-            'reference_number' => $reference,
-            'description' => $description,
-            'source_type' => $sourceType,
-            'source_id' => $sourceId,
-            'source_action' => $sourceAction,
-            'total_debit' => $total,
-            'total_credit' => $total,
-            'status' => 'posted',
-            'created_by' => $userId,
-            'posted_by' => $userId,
-            'posted_at' => now(),
-        ]);
-        $entry->lines()->createMany($lines);
-        $this->auditLog->log(action: 'AUTO_POST', module: 'JOURNAL', description: "Membuat jurnal otomatis {$entry->number}: {$description}", model: $entry, oldValues: null, newValues: $entry->load('lines')->toArray());
-        return $entry->load('lines.account');
+        return DB::transaction(function () use ($sourceType, $sourceId, $date, $reference, $description, $lines, $total, $userId, $sourceAction, $originalDate) {
+            $this->periods->ensureOpen($date);
+            if ($originalDate !== null) {
+                $this->periods->ensureOpen($originalDate);
+            }
+
+            $entry = JournalEntry::create([
+                'company_id' => $this->company->id(),
+                'number' => $this->numbers->generate('journal_entry'),
+                'journal_date' => $date,
+                'reference_number' => $reference,
+                'description' => $description,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'source_action' => $sourceAction,
+                'total_debit' => $total,
+                'total_credit' => $total,
+                'status' => 'posted',
+                'created_by' => $userId,
+                'posted_by' => $userId,
+                'posted_at' => now(),
+            ]);
+            $entry->lines()->createMany($lines);
+            $this->auditLog->log(action: 'AUTO_POST', module: 'JOURNAL', description: "Membuat jurnal otomatis {$entry->number}: {$description}", model: $entry, oldValues: null, newValues: $entry->load('lines')->toArray());
+            return $entry->load('lines.account');
+        });
     }
 }

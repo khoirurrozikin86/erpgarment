@@ -5,7 +5,7 @@ namespace App\Domain\Manufacturing\Actions;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Settings\Services\DocumentNumberService;
-use App\Models\{GoodsSentNote, GoodsSentNoteItem, InventoryLot, Product, ProductStock, ProductionOrder, StockMovement};
+use App\Models\{CustomerInvoice, GoodsSentNote, GoodsSentNoteItem, InventoryLot, Product, ProductStock, ProductionOrder, StockMovement};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +27,7 @@ class SaveGoodsSentNoteAction
     {
         return DB::transaction(function () use ($note, $data, $userId) {
             $note = GoodsSentNote::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($note->id);
+            $this->ensureNotInvoiced($note);
             $old = $note->load('items')->toArray();
             foreach ($note->items as $item) {
                 $this->assertNoLaterMovement($item, $note->id);
@@ -44,6 +45,7 @@ class SaveGoodsSentNoteAction
     {
         DB::transaction(function () use ($note, $userId) {
             $note = GoodsSentNote::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($note->id);
+            $this->ensureNotInvoiced($note);
             $old = $note->load('items')->toArray();
             foreach ($note->items as $item) {
                 $this->assertNoLaterMovement($item, $note->id);
@@ -73,12 +75,20 @@ class SaveGoodsSentNoteAction
     {
         return DB::transaction(function () use ($note, $userId) {
             $note = GoodsSentNote::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($note->id);
+            $this->ensureNotInvoiced($note);
             if (!$note->approved_at) throw ValidationException::withMessages(['note' => __('ui.delivery_note_approval.not_approved')]);
             $before = ['approved_by' => $note->approved_by, 'approved_at' => $note->approved_at->toDateTimeString()];
             $note->forceFill(['approved_by' => null, 'approved_at' => null])->save();
             $this->audit->log('CANCEL_APPROVAL', 'GOODS_SENT_NOTE', "Membatalkan approval surat jalan {$note->number}", $note, $before, ['approved_by' => null, 'approved_at' => null], $userId);
             return $note->fresh(['items', 'approver']);
         });
+    }
+
+    private function ensureNotInvoiced(GoodsSentNote $note): void
+    {
+        if (CustomerInvoice::query()->where('company_id', $note->company_id)->where('goods_sent_note_id', $note->id)->exists()) {
+            throw ValidationException::withMessages(['note' => __('ui.customer_invoice.shipment_changes_blocked')]);
+        }
     }
 
     private function header(array $data): array

@@ -11,6 +11,10 @@ class DashboardController extends Controller
 {
     public function index(Request $request, CompanyContext $company, DashboardProductionOrdersQuery $productionOrders)
     {
+        if (!$request->user()->can('dashboard.view')) {
+            return redirect()->route('super.journals.index');
+        }
+
         $filters=$request->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d','after_or_equal:from_date']]);
         $filters['from_date']??=now()->startOfMonth()->toDateString();
         $filters['to_date']??=now()->toDateString();

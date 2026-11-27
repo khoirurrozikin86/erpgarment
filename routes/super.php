@@ -27,6 +27,13 @@ use App\Http\Controllers\Admin\{
     AccountPayableController,
     ChartOfAccountController,
     JournalEntryController,
+    GeneralLedgerController,
+    TrialBalanceController,
+    BalanceSheetController,
+    AccountingPeriodController,
+    CustomerInvoiceController,
+    OpeningBalanceController,
+    OpeningDocumentController,
     ProfitLossController,
     PurchaseReportController,
     InventoryReportController,
@@ -69,7 +76,7 @@ Route::middleware(['auth'])
             [DashboardController::class, 'index']
         )
             ->name('dashboard')
-            ->middleware('permission:dashboard.view');
+            ->middleware('role_or_permission:accounting|dashboard.view');
 
         /* ===== Access Control ===== */
 
@@ -174,6 +181,10 @@ Route::middleware(['auth'])
                     ->name('dt');
 
                 // CREATE
+                Route::middleware('permission:company.create')
+                    ->get('/create', [CompanyController::class, 'create'])
+                    ->name('create');
+
                 Route::middleware('permission:company.create')
                     ->post('/', [CompanyController::class, 'store'])
                     ->name('store');
@@ -596,6 +607,18 @@ Route::middleware(['auth'])
             Route::middleware('permission:account-payable.view')->get('/receipts/{goodsReceipt}/payments', [AccountPayableController::class, 'history'])->name('payments.history');
         });
 
+        Route::prefix('customer-invoices')->name('customer-invoices.')->middleware('permission:customer-invoice.view')->group(function () {
+            Route::get('/', [CustomerInvoiceController::class, 'index'])->name('index');
+            Route::get('/create', [CustomerInvoiceController::class, 'create'])->middleware('permission:customer-invoice.issue')->name('create');
+            Route::get('/shipments/{shipment}/lines', [CustomerInvoiceController::class, 'shipmentLines'])
+                ->whereNumber('shipment')->middleware('permission:customer-invoice.issue')->name('shipment-lines');
+            Route::post('/', [CustomerInvoiceController::class, 'store'])->middleware('permission:customer-invoice.issue')->name('store');
+            Route::get('/{invoice}', [CustomerInvoiceController::class, 'show'])->whereNumber('invoice')->name('show');
+            Route::get('/{invoice}/pdf', [CustomerInvoiceController::class, 'pdf'])->whereNumber('invoice')->name('pdf');
+            Route::post('/{invoice}/receipts', [CustomerInvoiceController::class, 'receive'])
+                ->whereNumber('invoice')->middleware('permission:customer-invoice.receive')->name('receipts.store');
+        });
+
         Route::prefix('cash-bank')->name('cash-bank.')->group(function () {
             Route::middleware('permission:cash-bank.view')->get('/', [CashBankController::class, 'index'])->name('index');
             Route::middleware('permission:cash-bank.view')->get('/accounts/dt', [CashBankController::class, 'accountsDt'])->name('accounts.dt');
@@ -623,6 +646,27 @@ Route::middleware(['auth'])
             Route::middleware('permission:journal.delete')->delete('/{journalEntry}', [JournalEntryController::class, 'destroy'])->name('destroy');
         });
 
+        Route::middleware('permission:journal.view')->get('/general-ledger', [GeneralLedgerController::class, 'index'])->name('general-ledger.index');
+        Route::middleware('permission:journal.view')->get('/trial-balance', [TrialBalanceController::class, 'index'])->name('trial-balance.index');
+        Route::middleware('permission:journal.view')->get('/balance-sheet', [BalanceSheetController::class, 'index'])->name('balance-sheet.index');
+        Route::prefix('opening-balance')->name('opening-balance.')->middleware('permission:opening-balance.post')->group(function () {
+            Route::get('/', [OpeningBalanceController::class, 'index'])->name('index');
+            Route::post('/', [OpeningBalanceController::class, 'store'])->name('store');
+        });
+        Route::prefix('opening-documents/{kind}')->name('opening-documents.')
+            ->where(['kind' => 'receivable|payable'])
+            ->middleware('permission:opening-balance.post')->group(function () {
+                Route::get('/', [OpeningDocumentController::class, 'index'])->name('index');
+                Route::post('/', [OpeningDocumentController::class, 'store'])->name('store');
+                Route::get('/{document}', [OpeningDocumentController::class, 'show'])->whereNumber('document')->name('show');
+                Route::post('/{document}/payments', [OpeningDocumentController::class, 'pay'])->whereNumber('document')->name('pay');
+            });
+        Route::get('/accounting-periods', [AccountingPeriodController::class, 'index'])
+            ->middleware('permission:accounting-period.close')->name('accounting-periods.index');
+        Route::post('/accounting-periods', [AccountingPeriodController::class, 'close'])
+            ->middleware('permission:accounting-period.close')->name('accounting-periods.close');
+        Route::post('/accounting-periods/{closure}/reopen', [AccountingPeriodController::class, 'reopen'])
+            ->whereNumber('closure')->middleware(['role:super_admin', 'permission:accounting-period.reopen'])->name('accounting-periods.reopen');
         Route::middleware('permission:profit-loss.view')->get('/profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
         Route::prefix('reports/wip-position')->name('reports.wip-position.')->middleware('permission:inventory-report.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'index'])->name('index');

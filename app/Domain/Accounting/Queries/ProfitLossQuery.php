@@ -3,6 +3,7 @@
 namespace App\Domain\Accounting\Queries;
 
 use App\Domain\Companies\Services\CompanyContext;
+use App\Models\AccountingPeriodClosure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,8 @@ class ProfitLossQuery
             ->join('chart_of_accounts as accounts', 'accounts.id', '=', 'lines.chart_of_account_id')
             ->where('entries.company_id', $this->company->id())
             ->where('entries.status', 'posted')
+            ->where(fn ($query) => $query->whereNull('entries.source_type')
+                ->orWhere('entries.source_type', '<>', AccountingPeriodClosure::class))
             ->whereBetween('entries.journal_date', [$fromDate, $toDate])
             ->whereIn('accounts.account_type', ['revenue', 'expense'])
             ->where('accounts.is_group', false)

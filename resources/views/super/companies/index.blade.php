@@ -12,13 +12,16 @@
             </div>
 
             @can('company.create')
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#companyModal"
-                    onclick="openCreateModal()">
-                    <i data-feather="plus"></i>
-                    Tambah Company
-                </button>
+                <a href="{{ route('super.companies.create') }}" class="btn btn-primary">
+                    <i data-feather="plus" aria-hidden="true"></i>
+                    {{ __('ui.company_form.create') }}
+                </a>
             @endcan
         </div>
+
+        @if (session('company_created'))
+            <div class="alert alert-success" role="status">{{ session('company_created') }}</div>
+        @endif
 
         <div class="card">
             <div class="card-body">
@@ -50,14 +53,12 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="companyModalTitle">Tambah Company</h5>
+                    <h5 class="modal-title" id="companyModalTitle">Edit Company</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
 
                 <form id="companyForm">
                     @csrf
-
-                    <input type="hidden" id="company_id">
 
                     <div class="modal-body company-modal-body">
                         <div class="row g-3">
@@ -246,36 +247,15 @@
             function resetForm() {
                 $form[0].reset();
 
-                $form
-                    .removeData('mode')
-                    .removeData('action');
-
-                $('#company_id').val('');
+                $form.removeData('action');
                 $('#currency').val('IDR');
                 $('#timezone').val('Asia/Jakarta');
                 $('#date_format').val('d/m/Y');
                 $('#is_active').prop('checked', true);
                 $('#logo').val('');
 
-                $('#companyModalTitle').text('Tambah Company');
-                $btnSave.text('Simpan');
+                $btnSave.text('Update');
             }
-
-            window.openCreateModal = function() {
-                resetForm();
-
-                $form
-                    .data('mode', 'create')
-                    .data(
-                        'action',
-                        "{{ route('super.companies.store') }}"
-                    );
-
-                $('#companyModalTitle').text('Tambah Company');
-                $btnSave.text('Simpan');
-
-                modal.show();
-            };
 
             const companyTable = $('#companiesTable').DataTable({
                 processing: true,
@@ -379,17 +359,8 @@
 
                 resetForm();
 
-                $form
-                    .data('mode', 'edit')
-                    .data(
-                        'action',
-                        $button.attr('data-update-url')
-                    );
+                $form.data('action', $button.attr('data-update-url'));
 
-                $('#companyModalTitle').text('Edit Company');
-                $btnSave.text('Update');
-
-                $('#company_id').val(payload.id ?? '');
                 $('#code').val(payload.code ?? '');
                 $('#name').val(payload.name ?? '');
                 $('#email').val(payload.email ?? '');
@@ -417,35 +388,24 @@
 
             /*
             |--------------------------------------------------------------------------
-            | CREATE / UPDATE
+            | UPDATE
             |--------------------------------------------------------------------------
             */
             $form.on('submit', function(e) {
                 e.preventDefault();
 
-                const mode = $form.data('mode') || 'create';
-                const action =
-                    $form.data('action') ||
-                    "{{ route('super.companies.store') }}";
+                const action = $form.data('action');
+                if (!action) return;
 
                 const formData = new FormData(this);
-
-                if (mode === 'edit') {
-                    formData.append('_method', 'PUT');
-                }
+                formData.append('_method', 'PUT');
 
                 formData.set(
                     'is_active',
                     $('#is_active').is(':checked') ? '1' : '0'
                 );
 
-                $btnSave
-                    .prop('disabled', true)
-                    .text(
-                        mode === 'edit' ?
-                        'Mengupdate...' :
-                        'Menyimpan...'
-                    );
+                $btnSave.prop('disabled', true).text('Mengupdate...');
 
                 $.ajax({
                         url: action,
@@ -463,12 +423,7 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Berhasil',
-                            text: response.message ||
-                                (
-                                    mode === 'edit' ?
-                                    'Company berhasil diupdate.' :
-                                    'Company berhasil dibuat.'
-                                ),
+                            text: response.message || 'Company berhasil diupdate.',
                             timer: 1800,
                             showConfirmButton: false
                         });
@@ -479,13 +434,7 @@
                         showError(xhr);
                     })
                     .always(function() {
-                        $btnSave
-                            .prop('disabled', false)
-                            .text(
-                                mode === 'edit' ?
-                                'Update' :
-                                'Simpan'
-                            );
+                        $btnSave.prop('disabled', false).text('Update');
                     });
             });
 

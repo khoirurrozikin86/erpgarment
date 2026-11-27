@@ -18,6 +18,11 @@ class CompanyController extends Controller
         return view('super.companies.index');
     }
 
+    public function create()
+    {
+        return view('super.companies.create');
+    }
+
     public function dt(CompanyTableQuery $q)
     {
         return DataTables::eloquent($q->builder())
@@ -104,6 +109,11 @@ class CompanyController extends Controller
         }
 
         $company = $service->create($data);
+
+        if (!$request->expectsJson()) {
+            $destination = $request->user()->can('company.view') ? 'super.companies.index' : 'super.companies.create';
+            return to_route($destination)->with('company_created', __('ui.company_form.created'));
+        }
 
         return response()->json([
             'message' => 'Company berhasil dibuat.',

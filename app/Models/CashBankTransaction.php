@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CashBankTransaction extends Model
 {
-    protected $fillable = ['company_id', 'cash_bank_account_id', 'counter_chart_account_id', 'supplier_payment_id', 'transaction_date', 'direction', 'amount', 'description', 'reference_number', 'created_by'];
+    protected $fillable = ['company_id', 'cash_bank_account_id', 'counter_chart_account_id', 'supplier_payment_id', 'customer_invoice_receipt_id', 'opening_document_payment_id', 'transaction_date', 'direction', 'amount', 'description', 'reference_number', 'created_by'];
 
     protected function casts(): array
     {
@@ -25,6 +25,14 @@ class CashBankTransaction extends Model
     public function supplierPayment(): BelongsTo
     {
         return $this->belongsTo(SupplierPayment::class);
+    }
+    public function customerInvoiceReceipt(): BelongsTo
+    {
+        return $this->belongsTo(CustomerInvoiceReceipt::class);
+    }
+    public function openingDocumentPayment(): BelongsTo
+    {
+        return $this->belongsTo(OpeningDocumentPayment::class);
     }
     public function creator(): BelongsTo
     {
