@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd /var/www/html/erpgarment
+          cd /var/www/laravel
 
           echo "=== UPDATE SOURCE ==="
           git fetch origin main
