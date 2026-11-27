@@ -63,7 +63,8 @@ class SimulationCompletionSeeder extends Seeder
 
     private function pendingProduction(int $company, int $actor): void
     {
-        $source = ProductionOrder::where('company_id', $company)->where('number', 'SIM-MO-001')->firstOrFail();
+        // V2 purchased stock on concrete variant SKUs. Reuse its BOM so MIS issues those SKUs.
+        $source = ProductionOrder::where('company_id', $company)->where('number', 'SIM2-MO-001')->firstOrFail();
         $order = app(\App\Domain\Manufacturing\Actions\CreateProductionOrderAction::class)([
             'number' => 'SIM3-MO-PENDING', 'buyer_po_number' => 'SIM3-BUYER-PENDING', 'currency' => 'IDR',
             'po_date' => now()->toDateString(), 'due_date' => now()->addWeek()->toDateString(),
@@ -73,9 +74,9 @@ class SimulationCompletionSeeder extends Seeder
         $raw = app(\App\Domain\Manufacturing\Actions\CreateRawMaterialOrderAction::class)(
             \App\Domain\Manufacturing\DTOs\RawMaterialOrderData::fromArray(['order_date' => now()->toDateString(),
                 'production_order_number' => $order->number, 'items' => $order->materials->map(fn ($material) => [
-                    'production_order_material_id' => $material->id, 'quantity' => 5])->all()]), $actor);
+                    'production_order_material_id' => $material->id, 'quantity' => $material->required_quantity])->all()]), $actor);
         app(\App\Domain\Inventory\Actions\IssueRawMaterialOrderItemAction::class)->issueMany(
-            $raw->items->map(fn ($item) => ['raw_material_order_item_id' => $item->id, 'quantity' => 5])->all(), now()->toDateString(), $actor);
+            $raw->items->map(fn ($item) => ['raw_material_order_item_id' => $item->id, 'quantity' => $item->quantity])->all(), now()->toDateString(), $actor);
         // Deliberately not confirmed at production: leaves the receipt approval queue populated.
     }
 
