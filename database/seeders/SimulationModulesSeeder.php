@@ -128,16 +128,25 @@ class SimulationModulesSeeder extends Seeder
             'bill_of_material_id' => $bom->id,
             'planned_quantity' => 25, 'price_per_unit' => 100000, 'description' => 'SIM2-Rantai '.$index,
         ], $this->actor);
+        $requirements = app(\App\Domain\Purchasing\Services\MaterialOrderRequirements::class)
+            ->resolve($order, $this->company, $bom->id);
         $mr = app(Purchasing\CreateMaterialRequestAction::class)(PurchasingData\MaterialRequestData::fromArray([
-            'department' => 'SIM2-PPIC', 'reason' => 'SIM2-Pengadaan untuk '.$order->number,
+            'department' => 'SIM2-PPIC', 'reason' => 'SIM2-Kebutuhan produksi '.$order->number,
             'production_order_id' => $order->id, 'bill_of_material_id' => $order->bill_of_material_id,
-            'output_product_id' => $order->output_product_id, 'bom_version' => $order->bom_version, 'production_quantity' => 25,
+            'output_product_id' => $order->output_product_id, 'bom_version' => $order->bom_version,
+            'production_quantity' => $requirements['production_quantity'], 'items' => $requirements['items'],
+        ]), $this->actor);
+        app(Purchasing\ReviewMaterialRequestAction::class)($mr, new PurchasingData\MaterialRequestReviewData($this->reviewer, 'approved', 'SIM2-Kebutuhan produksi disetujui'));
+
+        // Warehouse replenishment also covers the examples for returns and supplier payments.
+        $stockRequest = app(Purchasing\CreateMaterialRequestAction::class)(PurchasingData\MaterialRequestData::fromArray([
+            'department' => 'SIM2-Gudang', 'reason' => 'SIM2-Pengisian stok untuk '.$order->number,
             'items' => $order->materials->map(fn ($item) => ['product_id' => $item->product_id, 'quantity' => 80])->all(),
         ]), $this->actor);
-        app(Purchasing\ReviewMaterialRequestAction::class)($mr, new PurchasingData\MaterialRequestReviewData($this->reviewer, 'approved', 'SIM2-Persetujuan pembelian'));
+        app(Purchasing\ReviewMaterialRequestAction::class)($stockRequest, new PurchasingData\MaterialRequestReviewData($this->reviewer, 'approved', 'SIM2-Persetujuan pembelian'));
         $pr = app(Purchasing\CreatePurchaseRequestAction::class)(PurchasingData\PurchaseRequestData::fromArray([
-            'material_request_id' => $mr->id, 'supplier_id' => $this->supplier->id, 'notes' => 'SIM2-PR '.$order->number,
-            'items' => $mr->items->map(fn ($item) => ['material_request_item_id' => $item->id, 'quantity' => 80,
+            'material_request_id' => $stockRequest->id, 'supplier_id' => $this->supplier->id, 'notes' => 'SIM2-PR '.$order->number,
+            'items' => $stockRequest->items->map(fn ($item) => ['material_request_item_id' => $item->id, 'quantity' => $item->quantity,
                 'unit_price' => (float) $item->product->purchase_price])->all(),
         ]), $this->actor);
         app(Purchasing\ReviewPurchaseRequestAction::class)($pr, new PurchasingData\PurchaseRequestReviewData($this->reviewer, 'approved', 'SIM2-Disetujui'));
