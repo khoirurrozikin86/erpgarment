@@ -116,7 +116,8 @@ class SimulationSeeder extends Seeder
         $order = app(Manufacturing\CreateProductionOrderAction::class)([
             'number' => 'SIM-MO-001', 'buyer_po_number' => 'SIM-BUYER-001', 'currency' => 'IDR',
             'po_date' => $this->date, 'due_date' => now()->addDays(14)->toDateString(), 'customer_id' => $this->customer->id,
-            'output_product_id' => $this->id('POLO'), 'planned_quantity' => 100, 'price_per_unit' => 100000,
+            'output_product_id' => $this->id('POLO'), 'bill_of_material_id' => $bom->id,
+            'planned_quantity' => 100, 'price_per_unit' => 100000,
         ], $this->operator);
         $mr = app(Purchasing\CreateMaterialRequestAction::class)(PurchaseData\MaterialRequestData::fromArray([
             'department' => 'SIM-PPIC', 'reason' => 'SIM-Pembelian stok dan produksi', 'production_order_id' => $order->id,

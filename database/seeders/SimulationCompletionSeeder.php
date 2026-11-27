@@ -67,7 +67,8 @@ class SimulationCompletionSeeder extends Seeder
         $order = app(\App\Domain\Manufacturing\Actions\CreateProductionOrderAction::class)([
             'number' => 'SIM3-MO-PENDING', 'buyer_po_number' => 'SIM3-BUYER-PENDING', 'currency' => 'IDR',
             'po_date' => now()->toDateString(), 'due_date' => now()->addWeek()->toDateString(),
-            'customer_id' => $source->customer_id, 'output_product_id' => $source->output_product_id, 'planned_quantity' => 5, 'price_per_unit' => 100000,
+            'customer_id' => $source->customer_id, 'output_product_id' => $source->output_product_id,
+            'bill_of_material_id' => $source->bill_of_material_id, 'planned_quantity' => 5, 'price_per_unit' => 100000,
         ], $actor);
         $raw = app(\App\Domain\Manufacturing\Actions\CreateRawMaterialOrderAction::class)(
             \App\Domain\Manufacturing\DTOs\RawMaterialOrderData::fromArray(['order_date' => now()->toDateString(),

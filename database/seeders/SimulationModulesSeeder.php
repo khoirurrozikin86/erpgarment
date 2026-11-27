@@ -58,9 +58,9 @@ class SimulationModulesSeeder extends Seeder
                 $index = 0;
                 foreach (['BLACK', 'NAVY', 'LIGHT GREY'] as $color) {
                     foreach (['S', 'M', 'L', 'XL', '2XL', '3XL'] as $size) {
-                        $this->prepareVariants($color, $size);
+                        $bom = $this->prepareVariants($color, $size);
                         $this->command?->info('Simulasi '.$color.' / '.$size.' ('.($index + 1).'/18)...');
-                        $this->chains[] = $this->chain(++$index, ['23', '262', '27', '40', '20'][($index - 1) % 5]);
+                        $this->chains[] = $this->chain(++$index, ['23', '262', '27', '40', '20'][($index - 1) % 5], $bom);
                     }
                 }
                 $this->warehouseAndInventory();
@@ -79,7 +79,7 @@ class SimulationModulesSeeder extends Seeder
         }
     }
 
-    private function prepareVariants(string $color, string $size): void
+    private function prepareVariants(string $color, string $size): BillOfMaterial
     {
         $this->products = $this->roots;
         $resolver = app(\App\Domain\Manufacturing\Services\MaterialOrderVariantService::class);
@@ -92,6 +92,8 @@ class SimulationModulesSeeder extends Seeder
             ['product_id' => $this->product('FABRIC')->id, 'quantity' => 1, 'wastage_percent' => 0, 'operation' => 'Cutting'],
             ['product_id' => $this->product('LABEL')->id, 'quantity' => 1, 'wastage_percent' => 0, 'operation' => 'Sewing'],
         ]);
+
+        return $bom;
     }
 
     private function product(string $key): Product
@@ -116,13 +118,14 @@ class SimulationModulesSeeder extends Seeder
             'SIM-Melengkapi referensi BC GRN untuk laporan pemasukan', $receipt, $old, $receipt->fresh()->toArray(), $this->actor);
     }
 
-    private function chain(int $index, string $incomingType): array
+    private function chain(int $index, string $incomingType, BillOfMaterial $bom): array
     {
         $date = $this->date(6 - $index);
         $order = app(Production\CreateProductionOrderAction::class)([
             'number' => 'SIM2-MO-'.str_pad((string) $index, 3, '0', STR_PAD_LEFT), 'buyer_po_number' => 'SIM2-BUYER-'.$index,
             'currency' => 'IDR', 'po_date' => $date, 'due_date' => now()->addDays(14)->toDateString(),
             'customer_id' => $this->customer->id, 'output_product_id' => $this->product('POLO')->id,
+            'bill_of_material_id' => $bom->id,
             'planned_quantity' => 25, 'price_per_unit' => 100000, 'description' => 'SIM2-Rantai '.$index,
         ], $this->actor);
         $mr = app(Purchasing\CreateMaterialRequestAction::class)(PurchasingData\MaterialRequestData::fromArray([
