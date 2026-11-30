@@ -10,7 +10,6 @@ use App\Models\CashBankAccount;
 use App\Models\CashBankTransaction;
 use App\Models\CustomerInvoice;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,8 +46,7 @@ class ReceiveCustomerInvoicePaymentAction
                 throw ValidationException::withMessages(['payment_date' => __('ui.customer_invoice.payment_before_invoice')]);
             }
 
-            $paid = BigDecimal::of($invoice->receipts()->sum('amount'))->toScale(2, RoundingMode::HalfUp);
-            $outstanding = BigDecimal::of($invoice->total)->minus($paid);
+            $outstanding = $invoice->remainingAmount();
             $amount = BigDecimal::of($data['amount']);
             if ($amount->isGreaterThan($outstanding)) {
                 throw ValidationException::withMessages(['amount' => __('ui.customer_invoice.payment_exceeds_balance')]);

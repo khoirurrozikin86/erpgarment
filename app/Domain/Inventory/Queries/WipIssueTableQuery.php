@@ -14,7 +14,7 @@ class WipIssueTableQuery
             ->whereHas('document', fn (Builder $query) => $query->where('company_id', $companyId)
                 ->when($from, fn (Builder $query) => $query->whereDate('transaction_date', '>=', $from))
                 ->when($to, fn (Builder $query) => $query->whereDate('transaction_date', '<=', $to)))
-            ->with(['document:id,company_id,number,transaction_date', 'product:id,code,name,unit_id,style_code', 'product.unit:id,name,symbol'])
+            ->with(['document:id,company_id,number,transaction_date,created_by', 'document.creator:id,name', 'productionOrder:id,number,output_product_id,order_color,order_size', 'productionOrder.outputProduct:id,code,color,size', 'product:id,code,name,unit_id,style_code', 'product.unit:id,name,symbol'])
             ->select('wip_issue_lines.*')->latest('wip_issue_lines.created_at');
     }
 

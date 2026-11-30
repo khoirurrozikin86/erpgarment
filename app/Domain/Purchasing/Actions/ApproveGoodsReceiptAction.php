@@ -97,14 +97,15 @@ class ApproveGoodsReceiptAction
             }
 
             $oldStatus = $receipt->status;
-            $receipt->update(['status' => 'approved', 'approved_by' => $userId, 'approved_at' => now()]);
+            $receipt->refresh()->update(['status' => 'approved', 'approved_by' => $userId, 'approved_at' => now()]);
             $this->auditLog->log(
                 action: 'APPROVE',
                 module: 'GOODS_RECEIPT',
                 description: "Menyetujui penerimaan {$receipt->number}; stok dan jurnal diposting",
                 model: $receipt,
                 oldValues: ['status' => $oldStatus],
-                newValues: ['status' => $receipt->status, 'approved_by' => $userId, 'approved_at' => $receipt->approved_at],
+                newValues: ['status' => $receipt->status, 'approved_by' => $userId, 'approved_at' => $receipt->approved_at,
+                    'payable_chart_of_account_id' => $receipt->payable_chart_of_account_id],
                 userId: $userId,
             );
 

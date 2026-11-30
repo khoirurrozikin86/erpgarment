@@ -1,9 +1,9 @@
 @extends('layouts.admin')
-@section('title', __('ui.customer_invoice.issue'))
+@section('title', __($cashSale ? 'ui.cash_sale.create' : 'ui.customer_invoice.issue'))
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="page-title mb-0">{{ __('ui.customer_invoice.issue') }}</h4>
-        <a class="btn btn-outline-secondary" href="{{ route('super.customer-invoices.index') }}">{{ __('ui.common.back') }}</a>
+        <h4 class="page-title mb-0">{{ __($cashSale ? 'ui.cash_sale.create' : 'ui.customer_invoice.issue') }}</h4>
+        <a class="btn btn-outline-secondary" href="{{ route($cashSale ? 'super.cash-sales.index' : 'super.customer-invoices.index') }}">{{ __('ui.common.back') }}</a>
     </div>
 
     @if ($errors->any())
@@ -14,10 +14,13 @@
         </ul>
     @endif
 
-    <form method="POST" action="{{ route('super.customer-invoices.store') }}" class="card" id="customer-invoice-form">
+    <form method="POST" action="{{ route($cashSale ? 'super.cash-sales.store' : 'super.customer-invoices.store') }}" class="card" id="customer-invoice-form">
         @csrf
         <input type="hidden" name="request_id" value="{{ old('request_id', $requestId) }}">
         <div class="card-body">
+            @if ($cashSale)
+                <p class="text-muted">{{ __('ui.cash_sale.instructions') }}</p>
+            @endif
             <div class="row g-3 mb-4">
                 <div class="col-md-6">
                     <label for="customer_id" class="form-label">{{ __('ui.customer_invoice.customer') }}</label>
@@ -41,17 +44,36 @@
                     <label for="invoice_date" class="form-label">{{ __('ui.customer_invoice.invoice_date') }}</label>
                     <input type="date" name="invoice_date" id="invoice_date" class="form-control" value="{{ old('invoice_date', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required>
                 </div>
-                <div class="col-sm-6">
-                    <label for="due_date" class="form-label">{{ __('ui.customer_invoice.due_date') }}</label>
-                    <input type="date" name="due_date" id="due_date" class="form-control" value="{{ old('due_date') }}" required>
-                </div>
+                @if ($cashSale)
+                    <div class="col-sm-6">
+                        <label for="cash_bank_account_id" class="form-label">{{ __('ui.customer_invoice.payment_account') }}</label>
+                        <select id="cash_bank_account_id" name="cash_bank_account_id" class="form-select" required>
+                            <option value="">{{ __('ui.common.choose_account') }}</option>
+                            @foreach ($cashAccounts as $account)
+                                <option value="{{ $account->id }}" @selected(old('cash_bank_account_id') == $account->id)>{{ $account->code }} — {{ $account->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="payment_reference" class="form-label">{{ __('ui.common.reference') }}</label>
+                        <input id="payment_reference" name="payment_reference" class="form-control" maxlength="150" value="{{ old('payment_reference') }}">
+                    </div>
+                @else
+                    <div class="col-sm-6">
+                        <label for="due_date" class="form-label">{{ __('ui.customer_invoice.due_date') }}</label>
+                        <input type="date" name="due_date" id="due_date" class="form-control" value="{{ old('due_date') }}" required>
+                    </div>
+                @endif
             </div>
 
             <fieldset id="invoice-manual-fields">
+            @if ($cashSale && $products->isEmpty())
+                <div class="alert alert-info">{{ __('ui.cash_sale.no_products') }}</div>
+            @endif
             <div class="table-responsive">
                 <table class="table align-middle mb-2">
                     <thead><tr>
-                        <th>{{ __('ui.common.description_label') }}</th>
+                        <th>{{ __($cashSale ? 'ui.common.item_name' : 'ui.common.description_label') }}</th>
                         <th>{{ __('ui.common.quantity') }}</th>
                         <th>{{ __('ui.customer_invoice.unit_price') }} (Rp)</th>
                         <th></th>
@@ -72,7 +94,8 @@
                 <div class="mb-3" id="invoice-exchange-fields" hidden>
                     <label for="exchange_rate" class="form-label">{{ __('ui.customer_invoice.exchange_rate') }} <span id="invoice-exchange-currency"></span></label>
                     <input type="number" class="form-control" id="exchange_rate" name="exchange_rate"
-                        min="0.000001" max="100000000" step="0.000001" value="{{ old('exchange_rate') }}" disabled>
+                        min="0.000001" max="100000000" step="0.000001" value="{{ old('exchange_rate') }}" aria-describedby="invoice-exchange-help" disabled>
+                    <div class="form-text" id="invoice-exchange-help"></div>
                 </div>
                 <div class="table-responsive">
                     <table class="table align-middle mb-0" id="invoice-shipment-table" hidden>
@@ -87,7 +110,7 @@
             </div>
         </div>
         <div class="card-footer d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary" id="issue-invoice">{{ __('ui.customer_invoice.issue') }}</button>
+            <button type="submit" class="btn btn-primary" id="issue-invoice">{{ __($cashSale ? 'ui.cash_sale.post' : 'ui.customer_invoice.issue') }}</button>
         </div>
     </form>
 
@@ -109,9 +132,12 @@
         const exchangeFields = document.getElementById('invoice-exchange-fields');
         const exchangeRate = document.getElementById('exchange_rate');
         const exchangeCurrency = document.getElementById('invoice-exchange-currency');
+        const exchangeHelp = document.getElementById('invoice-exchange-help');
+        const invoiceDate = document.getElementById('invoice_date');
         const sourceCurrency = document.getElementById('invoice-source-currency');
-        const shipmentUrl = @json(route('super.customer-invoices.shipment-lines', ['shipment' => '__SHIPMENT__']));
+        const shipmentUrl = @js(route('super.customer-invoices.shipment-lines', ['shipment' => '__SHIPMENT__']));
         let shipmentRequest;
+        let rateEdited = exchangeRate.value !== '';
 
         function updateInvoiceLines() {
             const rows = Array.from(invoiceLines.rows);
@@ -152,6 +178,7 @@
             const { signal } = shipmentRequest;
             const url = new URL(shipmentUrl.replace('__SHIPMENT__', shipmentId), window.location.origin);
             url.searchParams.set('customer_id', invoiceCustomer.value);
+            if (invoiceDate.value) url.searchParams.set('invoice_date', invoiceDate.value);
             try {
                 const response = await fetch(url, { headers: { Accept: 'application/json' }, signal });
                 const data = await response.json();
@@ -162,6 +189,12 @@
                 exchangeFields.hidden = exchangeRate.disabled = !foreignCurrency;
                 exchangeRate.required = foreignCurrency;
                 exchangeCurrency.textContent = '(' + data.currency + ' → IDR)';
+                if (!rateEdited) exchangeRate.value = data.suggested_rate || '';
+                exchangeHelp.textContent = rateEdited
+                    ? @json(__('ui.exchange_rates.manual'))
+                    : (data.rate_date
+                        ? @js(__('ui.exchange_rates.suggested', ['date' => '__DATE__'])).replace('__DATE__', data.rate_date)
+                        : @json(__('ui.exchange_rates.no_suggestion')));
                 for (const line of data.lines) {
                     const row = shipmentLines.insertRow();
                     for (const value of [line.description, line.quantity, line.unit_price]) {
@@ -191,11 +224,18 @@
         });
         invoiceCustomer.addEventListener('change', () => {
             exchangeRate.value = '';
+            rateEdited = false;
             updateInvoiceShipments();
         });
         invoiceShipment.addEventListener('change', () => {
             exchangeRate.value = '';
+            rateEdited = false;
             loadInvoiceShipment();
+        });
+        invoiceDate.addEventListener('change', loadInvoiceShipment);
+        exchangeRate.addEventListener('input', () => {
+            rateEdited = true;
+            exchangeHelp.textContent = @json(__('ui.exchange_rates.manual'));
         });
         if (!invoiceLines.rows.length) invoiceLines.append(invoiceLineTemplate.content.cloneNode(true));
         updateInvoiceLines();

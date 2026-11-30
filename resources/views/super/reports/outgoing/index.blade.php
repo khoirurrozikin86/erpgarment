@@ -10,7 +10,9 @@
                 <div><label class="form-label" for="from_date">{{ __('bc_reports.issue_date') }}</label><input class="form-control" type="date" id="from_date" name="from_date" value="{{ $filters['from_date'] }}" required></div>
                 <div><label class="form-label" for="to_date">{{ __('bc_reports.to') }}</label><input class="form-control" type="date" id="to_date" name="to_date" value="{{ $filters['to_date'] }}" required></div>
                 <button class="btn btn-primary" type="submit">{{ __('bc_reports.show_data') }}</button>
-                <button class="btn btn-outline-primary" type="submit" formaction="{{ route('super.reports.outgoing.export') }}">{{ __('bc_reports.export_excel') }}</button>
+                @unless(\App\Http\Middleware\RestrictCustomsReportAccess::appliesTo(auth()->user()))
+                    <button class="btn btn-outline-primary" type="submit" formaction="{{ route('super.reports.outgoing.export') }}">{{ __('bc_reports.export_excel') }}</button>
+                @endunless
             </div>
             <input type="hidden" name="search" id="report-export-search" value="">
         </form>

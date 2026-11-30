@@ -6,6 +6,7 @@ use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Manufacturing\Queries\DashboardProductionOrdersQuery;
 use App\Models\{CustomsDocument,GoodsSentNote,Product,MaterialRequest,PurchaseRequest,PurchaseOrder};
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -15,9 +16,9 @@ class DashboardController extends Controller
             return redirect()->route('super.journals.index');
         }
 
-        $filters=$request->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d','after_or_equal:from_date']]);
-        $filters['from_date']??=now()->startOfMonth()->toDateString();
-        $filters['to_date']??=now()->toDateString();
+        $filters=$request->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d']]);
+        $filters['to_date'] ??= today()->toDateString();
+        $filters['from_date'] ??= Carbon::parse($filters['to_date'])->subDays(13)->toDateString();
         if($filters['from_date']>$filters['to_date'])throw \Illuminate\Validation\ValidationException::withMessages(['to_date'=>__('dashboard_flow.invalid_range')]);
         $user=$request->user();$companyId=$company->has()?$company->id():null;
         $flow=[];

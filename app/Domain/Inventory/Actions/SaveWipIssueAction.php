@@ -6,7 +6,7 @@ use App\Domain\Accounting\Services\AutomaticJournalService;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Settings\Services\DocumentNumberService;
-use App\Models\{Product, ProductStock, StockMovement, WipIssueDocument, WipIssueLine};
+use App\Models\{Product, ProductStock, ProductionOrder, StockMovement, WipIssueDocument, WipIssueLine};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +22,7 @@ class SaveWipIssueAction
                 'company_id' => $this->company->id(), 'number' => $this->numbers->generate('wip_issue'),
                 'transaction_date' => $data['transaction_date'], 'created_by' => $userId,
             ]);
-            $line = $document->items()->create(['product_id' => $product->id, 'quantity' => $data['quantity'], 'description' => $data['description'] ?? null]);
+            $line = $document->items()->create(['product_id' => $product->id, 'production_order_id' => $this->orderId($data['production_order_id'] ?? null), 'quantity' => $data['quantity'], 'description' => $data['description'] ?? null]);
             $this->move($document, $line, $product, -(float) $line->quantity, $userId);
             $this->audit->log('CREATE', 'WIP_ISSUES', "Mengeluarkan WIP {$product->code} pada {$document->number}", $line, null, $line->load(['document', 'product'])->toArray(), $userId);
             return $line->load(['document', 'product.unit']);
@@ -34,12 +34,24 @@ class SaveWipIssueAction
         return DB::transaction(function () use ($wipIssueLine, $data, $userId) {
             $line = WipIssueLine::query()->lockForUpdate()->findOrFail($wipIssueLine->id);
             $document = WipIssueDocument::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($line->document_id);
+            $orderId = array_key_exists('production_order_id', $data)
+                ? $this->orderId($data['production_order_id'])
+                : $line->production_order_id;
             $old = $line->load(['document', 'product'])->toArray();
+            if ((int) $line->product_id === (int) $data['product_id']
+                && (float) $line->quantity === round((float) $data['quantity'], 4)
+                && $document->transaction_date->toDateString() === $data['transaction_date']) {
+                $line->update(['production_order_id' => $orderId, 'description' => $data['description'] ?? null]);
+                $this->audit->log('UPDATE', 'WIP_ISSUES', "Memperbarui referensi WIP {$document->number}", $line, $old, $line->toArray(), $userId);
+
+                return $line->fresh(['document', 'product.unit']);
+            }
+
             $this->assertNoLaterMovement($line);
             $oldProduct = Product::query()->lockForUpdate()->findOrFail($line->product_id);
             $newProduct = $this->product((int) $data['product_id']);
             $this->move($document, $line, $oldProduct, (float) $line->quantity, $userId, 'wip_issue_reversal');
-            $line->update(['product_id' => $newProduct->id, 'quantity' => $data['quantity'], 'description' => $data['description'] ?? null]);
+            $line->update(['product_id' => $newProduct->id, 'production_order_id' => $orderId, 'quantity' => $data['quantity'], 'description' => $data['description'] ?? null]);
             $document->update(['transaction_date' => $data['transaction_date']]);
             $this->move($document, $line, $newProduct, -(float) $line->quantity, $userId);
             $this->audit->log('UPDATE', 'WIP_ISSUES', "Memperbarui pengeluaran WIP {$document->number}", $line, $old, $line->fresh(['document', 'product'])->toArray(), $userId);
@@ -61,6 +73,15 @@ class SaveWipIssueAction
             $document->delete();
             $this->audit->log('DELETE', 'WIP_ISSUES', "Membatalkan pengeluaran WIP {$document->number}", $line, $old, ['deleted_at' => now()->toDateTimeString()], $userId);
         });
+    }
+
+    private function orderId(?int $id): ?int
+    {
+        if ($id !== null && ! ProductionOrder::query()->where('company_id', $this->company->id())->whereKey($id)->exists()) {
+            throw ValidationException::withMessages(['production_order_id' => __('wip_trace.invalid_order')]);
+        }
+
+        return $id;
     }
 
     private function product(int $id): Product

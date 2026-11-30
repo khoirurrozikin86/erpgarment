@@ -1,11 +1,12 @@
 <nav class="sidebar" id="admin-sidebar">
     @php
         $companyContext = app(\App\Domain\Companies\Services\CompanyContext::class);
+        $customsViewer = \App\Http\Middleware\RestrictCustomsReportAccess::appliesTo(auth()->user());
         $activeCompany = $companyContext->has() ? $companyContext->get() : null;
     @endphp
 
     <div class="sidebar-header">
-        <a href="{{ route('super.dashboard') }}" class="sidebar-brand company-brand">
+        <a href="{{ route($customsViewer ? \App\Http\Middleware\RestrictCustomsReportAccess::LANDING : 'super.dashboard') }}" class="sidebar-brand company-brand">
             @if ($activeCompany?->logo)
                 <img src="{{ asset('storage/' . $activeCompany->logo) }}" alt="{{ $activeCompany->name }}" class="company-logo">
             @endif
@@ -23,6 +24,17 @@
     </div>
     <div class="sidebar-body">
         <ul class="nav" id="sidebar-menu-list" data-route-active>
+            @if ($customsViewer)
+                <x-sidebar-group :label="__('ui.report_menu.bc')" icon="file-text">
+                    @foreach (\App\Http\Middleware\RestrictCustomsReportAccess::REPORTS as $report => $label)
+                        <li class="nav-item">
+                            <a href="{{ route('super.reports.'.$report.'.index') }}" class="nav-link {{ request()->routeIs('super.reports.'.$report.'.*') ? 'active' : '' }}">
+                                <i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.report_menu.'.$label) }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </x-sidebar-group>
+            @else
             @can('dashboard.view')
                 <li class="nav-item nav-category" data-sidebar-section>{{ __('ui.nav.main') }}</li>
                 <li class="nav-item">
@@ -332,7 +344,8 @@
             @canany(['stocks.view', 'stock-card.view', 'stock-opnames.view', 'inventory-report.view'])
                 <x-sidebar-group :label="__('ui.nav.inventory')" icon="package">
                     @can('stocks.view')
-                        <li class="nav-item"><a href="{{ route('super.stocks.index') }}" class="nav-link {{ request()->routeIs('super.stocks.*') ? 'active' : '' }}"><i class="link-icon" data-feather="archive"></i><span class="link-title">{{ __('ui.nav.stocks') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.stocks.index') }}" class="nav-link {{ request()->routeIs('super.stocks.index') ? 'active' : '' }}"><i class="link-icon" data-feather="archive"></i><span class="link-title">{{ __('ui.nav.stocks') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.stocks.scan') }}" class="nav-link {{ request()->routeIs('super.stocks.scan') ? 'active' : '' }}"><i class="link-icon" data-feather="camera"></i><span class="link-title">{{ __('stock_scan.title') }}</span></a></li>
                     @endcan
                     @can('stock-opnames.view')
                         <li class="nav-item"><a href="{{ route('super.stock-opnames.index') }}" class="nav-link {{ request()->routeIs('super.stock-opnames.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('ui.nav.stock_opname') }}</span></a></li>
@@ -352,7 +365,7 @@
                 </x-sidebar-group>
             @endcan
 
-            @canany(['chart-of-accounts.view', 'journal.view', 'account-payable.view', 'customer-invoice.view', 'cash-bank.view', 'cash-bank-report.view', 'profit-loss.view', 'accounting-period.close', 'opening-balance.post'])
+            @canany(['chart-of-accounts.view', 'journal.view', 'account-payable.view', 'customer-invoice.view', 'customer-receivable-account.view', 'customer-advance.view', 'supplier-advance.view', 'supplier-payable-account.view', 'cash-bank.view', 'cash-bank-report.view', 'profit-loss.view', 'accounting-period.close', 'opening-balance.post', 'exchange-rate.view', 'tax-rate.view', 'outgoing-tax-invoice.view', 'incoming-tax-invoice.view', 'tax-register-report.view', 'fixed-asset.view', 'production-material-cost.view', 'general-purchase-order.view', 'direct-purchase.view'])
                 <x-sidebar-group :label="__('ui.nav.accounting')" icon="book-open">
                     @can('chart-of-accounts.view')
                         <li class="nav-item"><a href="{{ route('super.chart-of-accounts.index') }}" class="nav-link {{ request()->routeIs('super.chart-of-accounts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="list"></i><span class="link-title">{{ __('ui.nav.chart_of_accounts') }}</span></a></li>
@@ -375,11 +388,59 @@
                     @can('customer-invoice.view')
                         <li class="nav-item"><a href="{{ route('super.customer-invoices.index') }}" class="nav-link {{ request()->routeIs('super.customer-invoices.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.customer_invoice.receivables') }}</span></a></li>
                     @endcan
+                    @can('customer-invoice.view')
+                        <li class="nav-item"><a href="{{ route('super.cash-sales.index') }}" class="nav-link {{ request()->routeIs('super.cash-sales.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-bag"></i><span class="link-title">{{ __('ui.cash_sale.title') }}</span></a></li>
+                    @endcan
+                    @can('customer-receivable-account.view')
+                        <li class="nav-item"><a href="{{ route('super.customer-receivable-accounts.index') }}" class="nav-link {{ request()->routeIs('super.customer-receivable-accounts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="link-2"></i><span class="link-title">{{ __('ui.customer_receivable_account.title') }}</span></a></li>
+                    @endcan
+                    @can('customer-advance.view')
+                        <li class="nav-item"><a href="{{ route('super.customer-advances.index') }}" class="nav-link {{ request()->routeIs('super.customer-advances.*') ? 'active' : '' }}"><i class="link-icon" data-feather="credit-card"></i><span class="link-title">{{ __('ui.customer_advance.title') }}</span></a></li>
+                    @endcan
+                    @can('supplier-payable-account.view')
+                        <li class="nav-item"><a href="{{ route('super.supplier-payable-accounts.index') }}" class="nav-link {{ request()->routeIs('super.supplier-payable-accounts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="link-2"></i><span class="link-title">{{ __('ui.supplier_payable_account.title') }}</span></a></li>
+                    @endcan
+                    @can('supplier-advance.view')
+                        <li class="nav-item"><a href="{{ route('super.supplier-advances.index') }}" class="nav-link {{ request()->routeIs('super.supplier-advances.*') ? 'active' : '' }}"><i class="link-icon" data-feather="credit-card"></i><span class="link-title">{{ __('ui.supplier_advance.title') }}</span></a></li>
+                    @endcan
+                    @can('cash-bank.view')
+                        @foreach (['in' => 'arrow-down-left', 'out' => 'arrow-up-right'] as $direction => $icon)
+                            <li class="nav-item"><a href="{{ route('super.general-cash-transactions.index', $direction) }}" class="nav-link {{ request()->routeIs('super.general-cash-transactions.*') && request()->route('direction') === $direction ? 'active' : '' }}"><i class="link-icon" data-feather="{{ $icon }}"></i><span class="link-title">{{ __('ui.general_cash.' . $direction) }}</span></a></li>
+                        @endforeach
+                        <li class="nav-item"><a href="{{ route('super.cash-bank-transfers.index') }}" class="nav-link {{ request()->routeIs('super.cash-bank-transfers.*') ? 'active' : '' }}"><i class="link-icon" data-feather="repeat"></i><span class="link-title">{{ __('ui.cash_bank_transfer.title') }}</span></a></li>
+                    @endcan
                     @can('cash-bank-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.cash-bank.index') }}" class="nav-link {{ request()->routeIs('super.reports.cash-bank.*') ? 'active' : '' }}"><i class="link-icon" data-feather="dollar-sign"></i><span class="link-title">{{ __('ui.nav.cash_bank_report') }}</span></a></li>
                     @endcan
                     @can('profit-loss.view')
                         <li class="nav-item"><a href="{{ route('super.profit-loss.index') }}" class="nav-link {{ request()->routeIs('super.profit-loss.*') ? 'active' : '' }}"><i class="link-icon" data-feather="trending-up"></i><span class="link-title">{{ __('ui.nav.profit_loss') }}</span></a></li>
+                    @endcan
+                    @can('exchange-rate.view')
+                        <li class="nav-item"><a href="{{ route('super.exchange-rates.index') }}" class="nav-link {{ request()->routeIs('super.exchange-rates.*') ? 'active' : '' }}"><i class="link-icon" data-feather="dollar-sign"></i><span class="link-title">{{ __('ui.exchange_rates.title') }}</span></a></li>
+                    @endcan
+                    @can('tax-rate.view')
+                        <li class="nav-item"><a href="{{ route('super.tax-rates.index') }}" class="nav-link {{ request()->routeIs('super.tax-rates.*') ? 'active' : '' }}"><i class="link-icon" data-feather="percent"></i><span class="link-title">{{ __('ui.tax_rates.title') }}</span></a></li>
+                    @endcan
+                    @can('outgoing-tax-invoice.view')
+                        <li class="nav-item"><a href="{{ route('super.outgoing-tax-invoices.index') }}" class="nav-link {{ request()->routeIs('super.outgoing-tax-invoices.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.outgoing_tax_invoice.title') }}</span></a></li>
+                    @endcan
+                    @can('incoming-tax-invoice.view')
+                        <li class="nav-item"><a href="{{ route('super.incoming-tax-invoices.index') }}" class="nav-link {{ request()->routeIs('super.incoming-tax-invoices.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.incoming_tax_invoice.title') }}</span></a></li>
+                    @endcan
+                    @can('tax-register-report.view')
+                        <li class="nav-item"><a href="{{ route('super.reports.tax-register.index') }}" class="nav-link {{ request()->routeIs('super.reports.tax-register.*') ? 'active' : '' }}"><i class="link-icon" data-feather="bar-chart-2"></i><span class="link-title">{{ __('ui.tax_register_report.title') }}</span></a></li>
+                    @endcan
+                    @can('production-material-cost.view')
+                        <li class="nav-item"><a href="{{ route('super.reports.production-material-cost.index') }}" class="nav-link {{ request()->routeIs('super.reports.production-material-cost.index') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.production_material_cost.title') }}</span></a></li>
+                    @endcan
+                    @can('fixed-asset.view')
+                        <li class="nav-item"><a href="{{ route('super.fixed-assets.index') }}" class="nav-link {{ request()->routeIs('super.fixed-assets.*') ? 'active' : '' }}"><i class="link-icon" data-feather="archive"></i><span class="link-title">{{ __('ui.fixed_assets.title') }}</span></a></li>
+                    @endcan
+                    @can('general-purchase-order.view')
+                        <li class="nav-item"><a href="{{ route('super.general-purchase-orders.index') }}" class="nav-link {{ request()->routeIs('super.general-purchase-orders.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-cart"></i><span class="link-title">{{ __('ui.general_purchase.title') }}</span></a></li>
+                    @endcan
+                    @can('direct-purchase.view')
+                        <li class="nav-item"><a href="{{ route('super.direct-purchases.index') }}" class="nav-link {{ request()->routeIs('super.direct-purchases.*') ? 'active' : '' }}"><i class="link-icon" data-feather="archive"></i><span class="link-title">{{ __('ui.direct_purchase.title') }}</span></a></li>
                     @endcan
                     @can('accounting-period.close')
                         <li class="nav-item"><a href="{{ route('super.accounting-periods.index') }}" class="nav-link {{ request()->routeIs('super.accounting-periods.*') ? 'active' : '' }}"><i class="link-icon" data-feather="lock"></i><span class="link-title">{{ __('ui.accounting_period.title') }}</span></a></li>
@@ -387,6 +448,7 @@
                 </x-sidebar-group>
             @endcanany
 
+            @endif
         </ul>
     </div>
 </nav>

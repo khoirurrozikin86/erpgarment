@@ -11,14 +11,16 @@
                 <thead>
                     <tr>
                         <th>{{ __('variants.stock_parent_code') }}</th>
+                        <th>{{ __('variants.stock_sku') }}</th>
                         <th>{{ __('ui.common.item_name') }}</th>
+                        <th>{{ __('ui.workflow.color') }}</th>
+                        <th>{{ __('ui.workflow.size') }}</th>
                         <th>{{ __('ui.common.category') }}</th>
                         <th>{{ __('ui.common.unit') }}</th>
                         @foreach (['opening_balance', 'enter', 'exit', 'closing_balance'] as $label)
                             <th class="text-end">{{ __('ui.common.'.$label) }}</th>
                         @endforeach
                         <th>{{ __('ui.common.status') }}</th>
-                        <th>{{ __('variants.stock_sku') }}</th>
                     </tr>
                 </thead>
             </table>
@@ -36,12 +38,12 @@
                 low_stock: ['bg-warning text-dark', @json(__('ui.modules.low_stock'))],
                 out_of_stock: ['bg-danger', @json(__('ui.modules.out_of_stock'))],
             };
-            const showDetails = @json(__('ui.common.detail'));
-            const hideDetails = @json(__('variants.inventory_hide_skus'));
-            const table = $('#inventory-report-table').DataTable({
+            const stockCardUrl = @js(auth()->user()->can('stock-card.view') ? route('super.stock-card.index') : null);
+            $('#inventory-report-table').DataTable({
                 processing: true,
                 serverSide: true,
                 ordering: false,
+                responsive: false,
                 pageLength: 10,
                 lengthMenu: [10, 25, 50, 100],
                 searchDelay: 350,
@@ -50,8 +52,18 @@
                     data: {from_date: @json($fromDate), to_date: @json($toDate)}
                 },
                 columns: [
-                    {data: 'code', render: text},
+                    {data: 'parent_code', className: 'text-nowrap', render: text},
+                    {data: 'code', className: 'text-nowrap', render: (value, type, row) => {
+                        if (type !== 'display') return value;
+                        if (!stockCardUrl) return text.display(value);
+
+                        const url = new URL(stockCardUrl, window.location.origin);
+                        url.searchParams.set('product_id', row.id);
+                        return $('<a>').attr('href', url.href).text(value).prop('outerHTML');
+                    }},
                     {data: 'name', render: text},
+                    {data: 'color', render: text},
+                    {data: 'size', render: text},
                     {data: 'category', defaultContent: '—', searchable: false, render: text},
                     {data: 'unit', defaultContent: '—', searchable: false, render: text},
                     ...['opening', 'incoming', 'outgoing', 'closing'].map(balance => ({
@@ -61,8 +73,6 @@
                         const [badge, label] = statuses[status];
                         return $('<span class="badge">').addClass(badge).text(label).prop('outerHTML');
                     }},
-                    {data: null, searchable: false, render: () => $('<button type="button" class="btn btn-outline-secondary btn-sm inventory-sku-toggle" aria-expanded="false">')
-                        .text(showDetails).prop('outerHTML')},
                 ],
                 language: {
                     processing: @json(__('ui.workflow.data_processing')),
@@ -74,14 +84,6 @@
                     infoEmpty: @json(__('ui.workflow.no_data')),
                     paginate: {previous: @json(__('ui.workflow.previous')), next: @json(__('ui.workflow.next'))}
                 }
-            });
-
-            $('#inventory-report-table').on('click', '.inventory-sku-toggle', function () {
-                const row = table.row($(this).closest('tr'));
-                const open = row.child.isShown();
-                if (open) row.child.hide();
-                else row.child(row.data().detail_html).show();
-                $(this).attr('aria-expanded', String(!open)).text(open ? showDetails : hideDetails);
             });
         });
     </script>

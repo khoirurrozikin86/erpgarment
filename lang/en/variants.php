@@ -32,7 +32,7 @@ return [
     'invalid_template_unit' => 'Choose a unit from the list.',
     'stock_sku' => 'SKU Code',
     'stock_sku_balance' => 'SKU Balance',
-    'stock_variant_balance_hint' => 'Global stock includes the parent item and all its variants. Open Details to see each SKU’s color, size, and balance.',
+    'stock_variant_balance_hint' => 'Each row shows the stock balance for one SKU.',
     'finished_materials_title' => 'Material Usage Details',
     'finished_consumption_per_piece' => 'BOM Consumption per Piece',
     'finished_materials_empty' => 'This Production Order has no material details.',

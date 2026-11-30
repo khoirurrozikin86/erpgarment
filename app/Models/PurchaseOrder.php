@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Companies\Services\CompanyContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PurchaseOrder extends Model
 {
     protected $fillable = [
-        'number', 'purchase_request_id', 'supplier_id', 'created_by', 'order_date',
+        'number', 'purchase_request_id', 'supplier_id', 'created_by', 'order_date', 'company_id', 'request_id',
         'expected_delivery_at', 'payment_terms', 'notes', 'total_amount', 'status', 'issued_at',
     ];
 
@@ -21,6 +23,17 @@ class PurchaseOrder extends Model
             'issued_at' => 'datetime',
             'total_amount' => 'decimal:2',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('generalOrderCompany', function (Builder $query) {
+            $company = app(CompanyContext::class);
+            if ($company->has()) {
+                $query->where(fn (Builder $scope) => $scope->whereNull('purchase_orders.company_id')
+                    ->orWhere('purchase_orders.company_id', $company->id()));
+            }
+        });
     }
 
     public function purchaseRequest(): BelongsTo

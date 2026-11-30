@@ -32,7 +32,7 @@ return [
     'invalid_template_unit' => 'Pilih satuan dari daftar.',
     'stock_sku' => 'Kode SKU',
     'stock_sku_balance' => 'Saldo SKU',
-    'stock_variant_balance_hint' => 'Saldo global mencakup item induk dan seluruh variannya. Buka Detail untuk melihat warna, ukuran, dan saldo tiap SKU.',
+    'stock_variant_balance_hint' => 'Setiap baris menampilkan saldo satu SKU.',
     'finished_materials_title' => 'Detail Pemakaian Bahan',
     'finished_consumption_per_piece' => 'Konsumsi BOM per PCS',
     'finished_materials_empty' => 'Belum ada rincian bahan pada Production Order ini.',

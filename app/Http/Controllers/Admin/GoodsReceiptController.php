@@ -98,7 +98,7 @@ class GoodsReceiptController extends Controller
             'material_order_number' => $order->purchaseRequest?->materialRequest?->productionOrder?->number,
             'style_code' => $order->purchaseRequest?->materialRequest?->productionOrder?->model_style
                 ?? $order->purchaseRequest?->materialRequest?->outputProduct?->style_code,
-            'currency' => $order->purchaseRequest?->materialRequest?->productionOrder?->currency ?: 'USD',
+            'currency' => $order->company_id !== null ? 'IDR' : ($order->purchaseRequest?->materialRequest?->productionOrder?->currency ?: 'USD'),
             'items' => $order->items->map(fn ($item) => [
                 'id' => $item->id,
                 'code' => $item->product?->code ?? '—',

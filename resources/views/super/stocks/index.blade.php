@@ -10,7 +10,7 @@
 @endsection
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div><h4 class="page-title mb-1">{{ __('ui.nav.stocks') }}</h4><span class="text-muted">{{ __('variants.stock_variant_balance_hint') }}</span></div>
         <div class="d-flex gap-2">
             <a href="{{ route('super.stocks.export') }}" class="btn btn-outline-success btn-sm"><i data-feather="download" class="icon-sm me-1"></i>{{ __('ui.common.export_excel') }}</a>
@@ -26,24 +26,22 @@
                 <tr>
                     <th>{{ __('ui.common.no') }}</th>
                     <th>{{ __('variants.stock_parent_code') }}</th>
+                    <th>{{ __('variants.stock_sku') }}</th>
                     <th>{{ __('ui.common.item_name') }}</th>
+                    <th>{{ __('ui.workflow.color') }}</th>
+                    <th>{{ __('ui.workflow.size') }}</th>
                     <th>{{ __('ui.common.category') }}</th>
                     <th>{{ __('ui.common.unit') }}</th>
-                    <th class="text-end">{{ __('variants.global_stock') }}</th>
+                    <th class="text-end">{{ __('variants.stock_sku_balance') }}</th>
                     <th class="text-end">{{ __('ui.workflow.reorder_point') }}</th>
                     <th>{{ __('ui.common.status') }}</th>
-                    <th>{{ __('variants.stock_sku') }}</th>
+                    <th>{{ __('ui.workflow.lot_roll') }}</th>
                 </tr>
             </thead>
         </table>
     </div></div></div>
 
-    <div class="modal fade" id="itemLotsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
-            <div class="modal-header"><h5 class="modal-title" id="itemLotsTitle">{{ __('ui.workflow.lot_balances') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('ui.common.close') }}"></button></div>
-            <div class="modal-body"><div class="table-responsive"><table class="table table-bordered table-sm"><thead><tr><th>{{ __('ui.workflow.lot_number') }}</th><th>{{ __('ui.common.supplier') }}</th><th>{{ __('ui.workflow.customs_document_number') }}</th><th>{{ __('ui.common.date') }}</th><th class="text-end">{{ __('ui.workflow.initial_quantity') }}</th><th class="text-end">{{ __('ui.workflow.current_quantity') }}</th></tr></thead><tbody id="itemLotsBody"></tbody></table></div></div>
-        </div></div>
-    </div>
+    @include('super.stocks.partials.lots-modal')
 @endsection
 
 @push('scripts')
@@ -56,20 +54,31 @@
                 low_stock: ['bg-warning text-dark', @json(__('ui.modules.low_stock'))],
                 out_of_stock: ['bg-danger', @json(__('ui.modules.out_of_stock'))],
             };
-            const showDetails = @json(__('ui.common.detail'));
-            const hideDetails = @json(__('variants.inventory_hide_skus'));
-            const table = $('#stock-balances-table').DataTable({
+            const stockCardUrl = @js(auth()->user()->can('stock-card.view') ? route('super.stock-card.index') : null);
+            const lotsUrl = @js(route('super.stocks.lots', ['product' => '__ID__']));
+            $('#stock-balances-table').DataTable({
                 processing: true,
                 serverSide: true,
                 ordering: false,
+                responsive: false,
                 pageLength: 10,
                 lengthMenu: [10, 25, 50, 100],
                 searchDelay: 350,
                 ajax: @json(route('super.stocks.dt')),
                 columns: [
                     {data: null, searchable: false, render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1},
-                    {data: 'code', render: text},
+                    {data: 'parent_code', className: 'text-nowrap', render: text},
+                    {data: 'code', className: 'text-nowrap', render: (value, type, row) => {
+                        if (type !== 'display') return value;
+                        if (!stockCardUrl) return text.display(value);
+
+                        const url = new URL(stockCardUrl, window.location.origin);
+                        url.searchParams.set('product_id', row.id);
+                        return $('<a>').attr('href', url.href).text(value).prop('outerHTML');
+                    }},
                     {data: 'name', render: text},
+                    {data: 'color', render: text},
+                    {data: 'size', render: text},
                     {data: 'category', defaultContent: '—', searchable: false, render: text},
                     {data: 'unit', defaultContent: '—', searchable: false, render: text},
                     {data: 'quantity', className: 'text-end fw-semibold', searchable: false, render: value => formatQuantity.format(value)},
@@ -78,8 +87,9 @@
                         const [badge, label] = statuses[status];
                         return $('<span class="badge">').addClass(badge).text(label).prop('outerHTML');
                     }},
-                    {data: null, searchable: false, render: () => $('<button type="button" class="btn btn-outline-secondary btn-sm stock-sku-toggle" aria-expanded="false">')
-                        .text(showDetails).prop('outerHTML')},
+                    {data: null, searchable: false, render: (data, type, row) => $('<button type="button" class="btn btn-outline-primary btn-sm text-nowrap view-item-lots">')
+                        .attr({'data-lots-url': lotsUrl.replace('__ID__', row.id), 'data-name': row.name})
+                        .text(@js(__('ui.workflow.view_lots'))).prop('outerHTML')},
                 ],
                 language: {
                     processing: @json(__('ui.workflow.data_processing')),
@@ -93,25 +103,6 @@
                 }
             });
 
-            $('#stock-balances-table').on('click', '.stock-sku-toggle', function () {
-                const row = table.row($(this).closest('tr'));
-                const open = row.child.isShown();
-                if (open) row.child.hide();
-                else row.child(row.data().detail_html).show();
-                $(this).attr('aria-expanded', String(!open)).text(open ? showDetails : hideDetails);
-            });
-
-            $(document).on('click', '.view-item-lots', function() {
-                const button = $(this);
-                const url = @json(route('super.stocks.lots', ['product' => '__ID__'])).replace('__ID__', button.data('id'));
-                $('#itemLotsTitle').text(`{{ __('ui.workflow.lot_balances') }} — ${button.data('name')}`);
-                $('#itemLotsBody').html(`<tr><td colspan="6" class="text-center">{{ __('ui.workflow.loading_lots') }}</td></tr>`);
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('itemLotsModal')).show();
-                $.get(url).done(lots => {
-                    const rows = lots.map(lot => `<tr><td>${$('<div>').text(lot.lot_number).html()}</td><td>${$('<div>').text(lot.supplier).html()}</td><td>${$('<div>').text(lot.customs_documents).html()}</td><td>${$('<div>').text(lot.received_at).html()}</td><td class="text-end">${lot.initial_quantity}</td><td class="text-end">${lot.current_quantity}</td></tr>`).join('');
-                    $('#itemLotsBody').html(rows || `<tr><td colspan="6" class="text-center text-muted">{{ __('ui.workflow.no_open_lots') }}</td></tr>`);
-                }).fail(() => $('#itemLotsBody').html(`<tr><td colspan="6" class="text-center text-danger">{{ __('ui.workflow.lots_load_failed') }}</td></tr>`));
-            });
         });
     </script>
 @endpush

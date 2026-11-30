@@ -52,6 +52,9 @@ class CashBankController extends Controller
                 return $transaction->counterAccount ? $transaction->counterAccount->code . ' · ' . $transaction->counterAccount->name : '—';
             })
             ->addColumn('source_number', function ($transaction) {
+                if ($transaction->cash_bank_transfer_id) return __('ui.cash_bank_transfer.source', ['id' => $transaction->cash_bank_transfer_id]);
+                if ($transaction->supplier_advance_id) return __('ui.supplier_advance.cash_description', ['id' => $transaction->supplier_advance_id]);
+                if ($transaction->customer_advance_id) return __('ui.customer_advance.cash_description', ['id' => $transaction->customer_advance_id]);
                 if ($transaction->supplierPayment?->goodsReceipt?->number) return __('ui.modules.receipt_number_prefix', ['number' => $transaction->supplierPayment->goodsReceipt->number]);
                 if ($transaction->customerInvoiceReceipt?->invoice) return $transaction->customerInvoiceReceipt->invoice->number;
                 if ($transaction->openingDocumentPayment?->document) return $transaction->openingDocumentPayment->document->number;
@@ -63,6 +66,15 @@ class CashBankController extends Controller
             ->addColumn('amount_signed', fn($transaction) => ($transaction->direction === 'out' ? -1 : 1) * (float) $transaction->amount)
             ->addColumn('creator_name', fn($transaction) => $transaction->creator?->name ?? '—')
             ->addColumn('actions', function ($transaction) {
+                if ($transaction->cash_bank_transfer_id) {
+                    return '<span class="text-muted" title="' . e(__('ui.cash_bank_transfer.managed')) . '"><i data-feather="link-2"></i></span>';
+                }
+                if ($transaction->supplier_advance_id) {
+                    return '<span class="text-muted" title="' . e(__('ui.supplier_advance.cash_managed')) . '"><i data-feather="link-2"></i></span>';
+                }
+                if ($transaction->customer_advance_id) {
+                    return '<span class="text-muted" title="' . e(__('ui.customer_advance.cash_managed')) . '"><i data-feather="link-2"></i></span>';
+                }
                 if ($transaction->opening_document_payment_id) {
                     return '<span class="text-muted" title="' . e(__('ui.opening_documents.payment_managed')) . '"><i data-feather="link-2"></i></span>';
                 }

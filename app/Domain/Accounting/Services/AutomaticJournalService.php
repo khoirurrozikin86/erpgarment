@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class AutomaticJournalService
 {
-    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog, private AccountingPeriodLock $periods) {}
+    public function __construct(private CompanyContext $company, private DocumentNumberService $numbers, private AuditLogService $auditLog, private AccountingPeriodLock $periods, private SupplierPayableAccountService $payables) {}
 
     public function recordManualCashBankTransaction(\App\Models\CashBankTransaction $transaction, int $userId): JournalEntry
     {
@@ -63,13 +63,15 @@ class AutomaticJournalService
         $description = $movement->notes ?: "Mutasi persediaan barang #{$movement->id}";
 
         if ($movement->movement_type === 'purchase_receipt') {
-            $clearing = $this->account('2130', 'liability');
+            $clearing = $movement->goodsReceipt
+                ? $this->payables->forNewReceipt($movement->goodsReceipt)
+                : $this->payables->forReceipt(null);
             $lines = [
                 ['chart_of_account_id' => $inventory->id, 'line_number' => 1, 'description' => $description, 'debit' => $amount, 'credit' => 0],
                 ['chart_of_account_id' => $clearing->id, 'line_number' => 2, 'description' => $description, 'debit' => 0, 'credit' => $amount],
             ];
         } elseif ($movement->movement_type === 'purchase_return') {
-            $clearing = $this->account('2130', 'liability');
+            $clearing = $this->payables->forReceipt($movement->purchaseReturn?->goodsReceipt);
             $variance = $this->account('5200', 'expense');
             $referenceValue = round($supplierValue ?? $amount, 2);
             $lines = [
@@ -160,7 +162,7 @@ class AutomaticJournalService
         if ($amount <= 0) return null;
         if ($entry = $this->existing(GoodsReceiptItem::class, $item->id)) return $entry;
         $expense = $this->account('6100', 'expense');
-        $clearing = $this->account('2130', 'liability');
+        $clearing = $this->payables->forNewReceipt($receipt);
         $description = "Pembelian non-persediaan dari penerimaan {$receipt->number}";
         return $this->createPosted(
             sourceType: GoodsReceiptItem::class,
@@ -221,7 +223,7 @@ class AutomaticJournalService
         if ($amount <= 0) return null;
         if ($entry = $this->existing(PurchaseReturnItem::class, $item->id)) return $entry;
         $expense = $this->account('6100', 'expense');
-        $clearing = $this->account('2130', 'liability');
+        $clearing = $this->payables->forReceipt($item->goodsReceiptItem?->goodsReceipt);
         $description = "Retur barang non-persediaan {$returnNumber} dari {$receiptNumber}";
         return $this->createPosted(
             sourceType: PurchaseReturnItem::class,

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Inventory\Queries\InventoryReportQuery;
-use App\Domain\Inventory\Queries\StockFamilyPage;
 use App\Exports\InventoryReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StockFamilyTableRequest;
@@ -23,24 +22,17 @@ class InventoryReportController extends Controller
         return view('super.reports.inventory', compact('summary', 'fromDate', 'toDate'));
     }
 
-    public function dt(StockFamilyTableRequest $request, InventoryReportQuery $query, StockFamilyPage $families): JsonResponse
+    public function dt(StockFamilyTableRequest $request, InventoryReportQuery $query): JsonResponse
     {
         [$fromDate, $toDate] = $this->period($request);
         $inputs = $request->validated();
-        $page = $families->get($inputs['start'], $inputs['length'], trim($inputs['search']['value'] ?? ''));
-        $ids = $page['ids'];
-        $groups = $query->groups($fromDate, $toDate, $ids->all())->keyBy('id');
-        $rows = $ids->map(fn ($id) => $groups->get($id))->filter()->map(function (array $group) {
-            $group['detail_html'] = view('super.reports.partials.inventory-sku-details', ['group' => $group])->render();
-            unset($group['details']);
-            return $group;
-        })->values();
+        $page = $query->page($fromDate, $toDate, $inputs['start'], $inputs['length'], trim($inputs['search']['value'] ?? ''));
 
         return response()->json([
             'draw' => (int) $inputs['draw'],
             'recordsTotal' => $page['total'],
             'recordsFiltered' => $page['filtered'],
-            'data' => $rows,
+            'data' => $page['rows'],
         ]);
     }
 

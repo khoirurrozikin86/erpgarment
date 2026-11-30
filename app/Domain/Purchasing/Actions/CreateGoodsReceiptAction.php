@@ -23,6 +23,9 @@ class CreateGoodsReceiptAction
     {
         return DB::transaction(function () use ($data, $userId) {
             $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($data->purchaseOrderId);
+            if ($order->company_id !== null && filled($data->currency) && strtoupper(trim($data->currency)) !== 'IDR') {
+                throw ValidationException::withMessages(['currency' => __('ui.general_purchase.receipt_currency')]);
+            }
             if (!in_array($order->status, ['issued', 'partially_received'], true)) {
                 throw ValidationException::withMessages(['purchase_order_id' => 'Penerimaan hanya dapat dicatat untuk PO yang sudah diterbitkan dan belum selesai.']);
             }
@@ -55,7 +58,7 @@ class CreateGoodsReceiptAction
                 'received_at' => $data->receivedAt,
                 'invoice_number' => $data->invoiceNumber,
                 'invoice_date' => $data->invoiceDate,
-                'currency' => $data->currency,
+                'currency' => $order->company_id !== null ? 'IDR' : $data->currency,
                 'customs_document_code' => $data->customsDocumentCode,
                 'customs_document_number' => $data->customsDocumentNumber,
                 'customs_document_date' => $data->customsDocumentDate,

@@ -6,6 +6,7 @@ use Spatie\Permission\Middleware\{RoleMiddleware, PermissionMiddleware, RoleOrPe
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\SetCompanyContext;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\RestrictCustomsReportAccess;
 use App\Http\Middleware\AuditMutationRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Set active company untuk seluruh request web
         $middleware->web(append: [
             SetLocale::class,
+            RestrictCustomsReportAccess::class,
             SetCompanyContext::class,
             AuditMutationRequests::class,
         ]);

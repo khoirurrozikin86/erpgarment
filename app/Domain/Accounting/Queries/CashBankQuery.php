@@ -33,9 +33,27 @@ class CashBankQuery
 
     public function activeAccounts()
     {
-        return CashBankAccount::query()->where('company_id', $this->company->id())->where('is_active', true)
-            ->whereHas('chartOfAccount', fn(Builder $query) => $query->where('is_active', true)->where('is_group', false)->where('account_type', 'asset'))
-            ->orderBy('type')->orderBy('code')->get(['id', 'code', 'name', 'type']);
+        return $this->activeAccountQuery()->orderBy('type')->orderBy('code')->get(['id', 'code', 'name', 'type']);
+    }
+
+    public function manualTransactions(string $direction): Builder
+    {
+        return CashBankTransaction::query()->where('company_id', $this->company->id())
+            ->where('direction', $direction)->whereNull([
+                'supplier_payment_id', 'customer_invoice_receipt_id', 'opening_document_payment_id',
+                'customer_advance_id', 'supplier_advance_id', 'cash_bank_transfer_id',
+            ])
+            ->with(['account:id,code,name', 'counterAccount:id,code,name'])
+            ->orderByDesc('transaction_date')->orderByDesc('id');
+    }
+
+    public function activeAccountQuery(): Builder
+    {
+        $companyId = $this->company->id();
+
+        return CashBankAccount::query()->where('company_id', $companyId)->where('is_active', true)
+            ->whereHas('chartOfAccount', fn (Builder $query) => $query->where('company_id', $companyId)
+                ->where('is_active', true)->where('is_group', false)->where('account_type', 'asset'));
     }
 
     public function activeCashBankChartAccounts()

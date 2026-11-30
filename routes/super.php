@@ -24,6 +24,17 @@ use App\Http\Controllers\Admin\{
     GoodsReceiptController,
     PurchaseReturnController,
     CashBankController,
+    CashBankTransferController,
+    GeneralCashTransactionController,
+    ExchangeRateController,
+    TaxRateController,
+    OutgoingTaxInvoiceController,
+    IncomingTaxInvoiceController,
+    TaxRegisterReportController,
+    ProductionMaterialCostController,
+    FixedAssetController,
+    GeneralPurchaseOrderController,
+    DirectPurchaseController,
     AccountPayableController,
     ChartOfAccountController,
     JournalEntryController,
@@ -32,7 +43,12 @@ use App\Http\Controllers\Admin\{
     BalanceSheetController,
     AccountingPeriodController,
     CustomerInvoiceController,
+    CustomerReceivableAccountController,
+    CustomerAdvanceController,
+    SupplierAdvanceController,
+    SupplierPayableAccountController,
     OpeningBalanceController,
+    OpeningAdvanceController,
     OpeningDocumentController,
     ProfitLossController,
     PurchaseReportController,
@@ -617,7 +633,39 @@ Route::middleware(['auth'])
             Route::get('/{invoice}/pdf', [CustomerInvoiceController::class, 'pdf'])->whereNumber('invoice')->name('pdf');
             Route::post('/{invoice}/receipts', [CustomerInvoiceController::class, 'receive'])
                 ->whereNumber('invoice')->middleware('permission:customer-invoice.receive')->name('receipts.store');
+            Route::post('/{invoice}/advances', [CustomerAdvanceController::class, 'allocate'])
+                ->whereNumber('invoice')->middleware('permission:customer-advance.allocate')->name('advances.store');
         });
+        Route::prefix('cash-sales')->name('cash-sales.')->middleware('permission:customer-invoice.view')->group(function () {
+            Route::get('/', [CustomerInvoiceController::class, 'cashIndex'])->name('index');
+            Route::middleware(['permission:customer-invoice.issue', 'permission:customer-invoice.receive'])->group(function () {
+                Route::get('/create', [CustomerInvoiceController::class, 'createCash'])->name('create');
+                Route::post('/', [CustomerInvoiceController::class, 'storeCash'])->name('store');
+            });
+        });
+        Route::prefix('customer-advances')->name('customer-advances.')->middleware('permission:customer-advance.view')->group(function () {
+            Route::get('/', [CustomerAdvanceController::class, 'index'])->name('index');
+            Route::post('/', [CustomerAdvanceController::class, 'store'])->middleware('permission:customer-advance.receive')->name('store');
+        });
+        Route::prefix('customer-receivable-accounts')->name('customer-receivable-accounts.')
+            ->middleware('permission:customer-receivable-account.view')->group(function () {
+                Route::get('/', [CustomerReceivableAccountController::class, 'index'])->name('index');
+                Route::post('/', [CustomerReceivableAccountController::class, 'store'])
+                    ->middleware('permission:customer-receivable-account.save')->name('store');
+            });
+        Route::prefix('supplier-advances')->name('supplier-advances.')->middleware('permission:supplier-advance.view')->group(function () {
+            Route::get('/', [SupplierAdvanceController::class, 'index'])->name('index');
+            Route::post('/', [SupplierAdvanceController::class, 'store'])->middleware('permission:supplier-advance.pay')->name('store');
+            Route::get('/{advance}', [SupplierAdvanceController::class, 'show'])->whereNumber('advance')->name('show');
+            Route::post('/{advance}/allocations', [SupplierAdvanceController::class, 'allocate'])->whereNumber('advance')
+                ->middleware('permission:supplier-advance.allocate')->name('allocate');
+        });
+        Route::prefix('supplier-payable-accounts')->name('supplier-payable-accounts.')
+            ->middleware('permission:supplier-payable-account.view')->group(function () {
+                Route::get('/', [SupplierPayableAccountController::class, 'index'])->name('index');
+                Route::post('/', [SupplierPayableAccountController::class, 'store'])
+                    ->middleware('permission:supplier-payable-account.save')->name('store');
+            });
 
         Route::prefix('cash-bank')->name('cash-bank.')->group(function () {
             Route::middleware('permission:cash-bank.view')->get('/', [CashBankController::class, 'index'])->name('index');
@@ -627,6 +675,62 @@ Route::middleware(['auth'])
             Route::middleware('permission:cash-bank.create')->post('/transactions', [CashBankController::class, 'storeTransaction'])->name('transactions.store');
             Route::middleware('permission:cash-bank.update')->put('/transactions/{cashBankTransaction}', [CashBankController::class, 'updateTransaction'])->name('transactions.update');
             Route::middleware('permission:cash-bank.delete')->delete('/transactions/{cashBankTransaction}', [CashBankController::class, 'deleteTransaction'])->name('transactions.destroy');
+        });
+        Route::prefix('cash-bank-transfers')->name('cash-bank-transfers.')->middleware('permission:cash-bank.view')->group(function () {
+            Route::get('/', [CashBankTransferController::class, 'index'])->name('index');
+            Route::post('/', [CashBankTransferController::class, 'store'])->middleware('permission:cash-bank.transfer')->name('store');
+        });
+        Route::prefix('general-cash/{direction}')->name('general-cash-transactions.')
+            ->where(['direction' => 'in|out'])->middleware('permission:cash-bank.view')->group(function () {
+                Route::get('/', [GeneralCashTransactionController::class, 'index'])->name('index');
+                Route::post('/', [GeneralCashTransactionController::class, 'store'])->middleware('permission:cash-bank.create')->name('store');
+            });
+        Route::prefix('exchange-rates')->name('exchange-rates.')->middleware('permission:exchange-rate.view')->group(function () {
+            Route::get('/', [ExchangeRateController::class, 'index'])->name('index');
+            Route::post('/', [ExchangeRateController::class, 'store'])->middleware('permission:exchange-rate.save')->name('store');
+        });
+        Route::prefix('tax-rates')->name('tax-rates.')->middleware('permission:tax-rate.view')->group(function () {
+            Route::get('/', [TaxRateController::class, 'index'])->name('index');
+            Route::post('/', [TaxRateController::class, 'store'])->middleware('permission:tax-rate.save')->name('store');
+        });
+        Route::prefix('outgoing-tax-invoices')->name('outgoing-tax-invoices.')->middleware('permission:outgoing-tax-invoice.view')->group(function () {
+            Route::get('/', [OutgoingTaxInvoiceController::class, 'index'])->name('index');
+            Route::post('/', [OutgoingTaxInvoiceController::class, 'store'])->middleware('permission:outgoing-tax-invoice.create')->name('store');
+        });
+        Route::prefix('incoming-tax-invoices')->name('incoming-tax-invoices.')->middleware('permission:incoming-tax-invoice.view')->group(function () {
+            Route::get('/', [IncomingTaxInvoiceController::class, 'index'])->name('index');
+            Route::post('/', [IncomingTaxInvoiceController::class, 'store'])->middleware('permission:incoming-tax-invoice.create')->name('store');
+        });
+        Route::prefix('reports/tax-register')->name('reports.tax-register.')->middleware('permission:tax-register-report.view')->group(function () {
+            Route::get('/', [TaxRegisterReportController::class, 'index'])->name('index');
+            Route::get('/export', [TaxRegisterReportController::class, 'export'])->name('export');
+        });
+        Route::get('/reports/production-material-cost', [ProductionMaterialCostController::class, 'index'])
+            ->middleware('permission:production-material-cost.view')->name('reports.production-material-cost.index');
+        Route::prefix('fixed-assets')->name('fixed-assets.')->middleware('permission:fixed-asset.view')->group(function () {
+            Route::get('/', [FixedAssetController::class, 'index'])->name('index');
+            Route::get('/create', [FixedAssetController::class, 'create'])->middleware('permission:fixed-asset.create')->name('create');
+            Route::post('/', [FixedAssetController::class, 'store'])->middleware('permission:fixed-asset.create')->name('store');
+            Route::get('/{asset}', [FixedAssetController::class, 'show'])->whereNumber('asset')->name('show');
+            Route::post('/{asset}/depreciations', [FixedAssetController::class, 'depreciate'])->whereNumber('asset')
+                ->middleware('permission:fixed-asset.depreciate')->name('depreciate');
+        });
+        Route::prefix('general-purchase-orders')->name('general-purchase-orders.')
+            ->middleware('permission:general-purchase-order.view')->group(function () {
+                Route::get('/', [GeneralPurchaseOrderController::class, 'index'])->name('index');
+                Route::get('/create', [GeneralPurchaseOrderController::class, 'create'])
+                    ->middleware('permission:general-purchase-order.create')->name('create');
+                Route::post('/', [GeneralPurchaseOrderController::class, 'store'])
+                    ->middleware('permission:general-purchase-order.create')->name('store');
+                Route::get('/{order}', [GeneralPurchaseOrderController::class, 'show'])->whereNumber('order')->name('show');
+                Route::get('/{order}/pdf', [GeneralPurchaseOrderController::class, 'pdf'])->whereNumber('order')->name('pdf');
+                Route::post('/{order}/issue', [GeneralPurchaseOrderController::class, 'issue'])->whereNumber('order')
+                    ->middleware('permission:general-purchase-order.issue')->name('issue');
+            });
+        Route::prefix('direct-purchases')->name('direct-purchases.')->middleware('permission:direct-purchase.view')->group(function () {
+            Route::get('/', [DirectPurchaseController::class, 'index'])->name('index');
+            Route::get('/create', [DirectPurchaseController::class, 'create'])->middleware('permission:direct-purchase.create')->name('create');
+            Route::post('/', [DirectPurchaseController::class, 'store'])->middleware('permission:direct-purchase.create')->name('store');
         });
 
         Route::prefix('chart-of-accounts')->name('chart-of-accounts.')->group(function () {
@@ -653,6 +757,11 @@ Route::middleware(['auth'])
             Route::get('/', [OpeningBalanceController::class, 'index'])->name('index');
             Route::post('/', [OpeningBalanceController::class, 'store'])->name('store');
         });
+        Route::prefix('opening-advances/{kind}')->name('opening-advances.')
+            ->where(['kind' => 'sales|purchase'])->middleware('permission:opening-balance.post')->group(function () {
+                Route::get('/', [OpeningAdvanceController::class, 'index'])->name('index');
+                Route::post('/', [OpeningAdvanceController::class, 'store'])->name('store');
+            });
         Route::prefix('opening-documents/{kind}')->name('opening-documents.')
             ->where(['kind' => 'receivable|payable'])
             ->middleware('permission:opening-balance.post')->group(function () {
@@ -668,71 +777,71 @@ Route::middleware(['auth'])
         Route::post('/accounting-periods/{closure}/reopen', [AccountingPeriodController::class, 'reopen'])
             ->whereNumber('closure')->middleware(['role:super_admin', 'permission:accounting-period.reopen'])->name('accounting-periods.reopen');
         Route::middleware('permission:profit-loss.view')->get('/profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
-        Route::prefix('reports/wip-position')->name('reports.wip-position.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/wip-position')->name('reports.wip-position.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/finished-goods-return')->name('reports.finished-goods-return.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/finished-goods-return')->name('reports.finished-goods-return.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\FinishedGoodsReturnReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\FinishedGoodsReturnReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\FinishedGoodsReturnReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/warehouse-return')->name('reports.warehouse-return.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/warehouse-return')->name('reports.warehouse-return.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\WarehouseReturnReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\WarehouseReturnReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\WarehouseReturnReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/supplier-return')->name('reports.supplier-return.')->middleware('permission:purchase-report.view')->group(function () {
+        Route::prefix('reports/supplier-return')->name('reports.supplier-return.')->middleware('permission:purchase-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\SupplierReturnReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\SupplierReturnReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\SupplierReturnReportController::class, 'export'])->middleware('permission:purchase-report.view')->name('export');
         });
 
-        Route::prefix('reports/production-result')->name('reports.production-result.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/production-result')->name('reports.production-result.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\ProductionResultReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\ProductionResultReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\ProductionResultReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/daily-production-status')->name('reports.daily-production-status.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/daily-production-status')->name('reports.daily-production-status.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\DailyProductionStatusReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\DailyProductionStatusReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\DailyProductionStatusReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/production-plan')->name('reports.production-plan.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/production-plan')->name('reports.production-plan.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\ProductionPlanReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\ProductionPlanReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\ProductionPlanReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/reject-scrap-mutation')->name('reports.reject-scrap-mutation.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/reject-scrap-mutation')->name('reports.reject-scrap-mutation.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\RejectScrapMutationReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\RejectScrapMutationReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\RejectScrapMutationReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/capital-goods-mutation')->name('reports.capital-goods-mutation.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/capital-goods-mutation')->name('reports.capital-goods-mutation.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\CapitalGoodsMutationReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\CapitalGoodsMutationReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\CapitalGoodsMutationReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/finished-goods-mutation')->name('reports.finished-goods-mutation.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/finished-goods-mutation')->name('reports.finished-goods-mutation.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\FinishedGoodsMutationReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\FinishedGoodsMutationReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\FinishedGoodsMutationReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/material-mutation')->name('reports.material-mutation.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/material-mutation')->name('reports.material-mutation.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\MaterialMutationReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\MaterialMutationReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\MaterialMutationReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
         });
 
-        Route::prefix('reports/outgoing-goods')->name('reports.outgoing.')->middleware('permission:inventory-report.view')->group(function () {
+        Route::prefix('reports/outgoing-goods')->name('reports.outgoing.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
             Route::get('/trace/{product}', [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'trace'])->name('trace')->whereNumber('product');
             Route::get('/trace/{product}/results', [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'trace'])->name('trace.results')->whereNumber('product');
         });
 
-        Route::prefix('reports/incoming-goods')->name('reports.incoming.')->middleware('permission:purchase-report.view')->group(function () {
+        Route::prefix('reports/incoming-goods')->name('reports.incoming.')->middleware('permission:purchase-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'index'])->name('index');
-            Route::get('/export', [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'export'])->name('export');
+            Route::get('/export', [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'export'])->middleware('permission:purchase-report.view')->name('export');
             Route::get('/trace/{product}', [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'trace'])->name('trace')->whereNumber('product');
             Route::get('/trace/{product}/results', [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'trace'])->name('trace.results')->whereNumber('product');
         });
@@ -753,6 +862,7 @@ Route::middleware(['auth'])
 
         Route::prefix('stocks')->name('stocks.')->group(function () {
             Route::middleware('permission:stocks.view')->get('/', [StockController::class, 'index'])->name('index');
+            Route::middleware('permission:stocks.view')->get('/scan', [StockController::class, 'scan'])->name('scan');
             Route::middleware('permission:stocks.view')->get('/dt', [StockController::class, 'dt'])->name('dt');
             Route::middleware('permission:stocks.view')->get('/export', [StockController::class, 'export'])->name('export');
             Route::middleware('permission:stocks.view')->get('/lots/{product}', [StockController::class, 'lots'])->name('lots');
@@ -847,6 +957,7 @@ Route::middleware(['auth'])
             Route::middleware('permission:wip-issues.view')->get('/', [WipIssueController::class, 'index'])->name('index');
             Route::view('/create', 'super.wip-issues.index')->middleware('permission:wip-issues.create')->name('create');
             Route::middleware('permission:wip-issues.view')->get('/dt', [WipIssueController::class, 'dt'])->name('dt');
+            Route::middleware('permission:wip-issues.create|wip-issues.update')->get('/orders', [WipIssueController::class, 'orders'])->name('orders');
             Route::middleware('permission:wip-issues.view')->get('/export', [WipIssueController::class, 'export'])->name('export');
             Route::middleware('permission:wip-issues.create')->get('/products/dt', [WipIssueController::class, 'productsDt'])->name('products.dt');
             Route::middleware('permission:wip-issues.create')->get('/number-preview', [WipIssueController::class, 'numberPreview'])->name('number-preview');

@@ -32,8 +32,11 @@ class DeleteGoodsReceiptAction
             if ($receipt->purchaseReturns()->exists()) {
                 throw ValidationException::withMessages(['receipt' => __('ui.workflow.receipt_delete_has_returns')]);
             }
-            if ($receipt->supplierPayments()->exists()) {
+            if ($receipt->supplierPayments()->exists() || $receipt->supplierAdvanceAllocations()->exists()) {
                 throw ValidationException::withMessages(['receipt' => __('ui.workflow.receipt_delete_has_payments')]);
+            }
+            if ($receipt->incomingTaxInvoices()->exists()) {
+                throw ValidationException::withMessages(['receipt' => __('ui.incoming_tax_invoice.receipt_linked')]);
             }
 
             $movements = StockMovement::query()->where('goods_receipt_id', $receipt->id)
@@ -72,10 +75,9 @@ class DeleteGoodsReceiptAction
             }
 
             $oldValues = $receipt->toArray();
-            $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($receipt->purchase_order_id);
-            $receivedByPoItem = $receipt->items->groupBy('purchase_order_item_id')
-                ->map(fn ($items) => $items->sum(fn (GoodsReceiptItem $item) => (float) $item->quantity));
-            $poItems = PurchaseOrderItem::query()->whereIn('id', $receivedByPoItem->keys())->lockForUpdate()->get()->keyBy('id');
+            $order = $receipt->purchase_order_id
+                ? PurchaseOrder::query()->lockForUpdate()->findOrFail($receipt->purchase_order_id)
+                : null;
 
             if ($receipt->status === 'approved') {
                 $this->journals->reverseGoodsReceiptJournals($receipt, $userId);
@@ -105,18 +107,24 @@ class DeleteGoodsReceiptAction
                 ]);
             }
 
-            foreach ($receivedByPoItem as $poItemId => $quantity) {
-                $poItem = $poItems->get((int) $poItemId);
-                if (!$poItem || (float) $poItem->received_quantity + 0.0000001 < $quantity) {
-                    throw ValidationException::withMessages(['receipt' => __('ui.workflow.receipt_delete_po_mismatch')]);
-                }
-                $poItem->update(['received_quantity' => round((float) $poItem->received_quantity - $quantity, 4)]);
-            }
+            if ($order) {
+                $receivedByPoItem = $receipt->items->groupBy('purchase_order_item_id')
+                    ->map(fn ($items) => $items->sum(fn (GoodsReceiptItem $item) => (float) $item->quantity));
+                $poItems = PurchaseOrderItem::query()->whereIn('id', $receivedByPoItem->keys())->lockForUpdate()->get()->keyBy('id');
 
-            $poItems = PurchaseOrderItem::query()->where('purchase_order_id', $order->id)->get();
-            $allReceived = $poItems->isNotEmpty() && $poItems->every(fn (PurchaseOrderItem $item) => (float) $item->received_quantity >= (float) $item->quantity);
-            $someReceived = $poItems->contains(fn (PurchaseOrderItem $item) => (float) $item->received_quantity > 0);
-            $order->update(['status' => $allReceived ? 'received' : ($someReceived ? 'partially_received' : 'issued')]);
+                foreach ($receivedByPoItem as $poItemId => $quantity) {
+                    $poItem = $poItems->get((int) $poItemId);
+                    if (!$poItem || (float) $poItem->received_quantity + 0.0000001 < $quantity) {
+                        throw ValidationException::withMessages(['receipt' => __('ui.workflow.receipt_delete_po_mismatch')]);
+                    }
+                    $poItem->update(['received_quantity' => round((float) $poItem->received_quantity - $quantity, 4)]);
+                }
+
+                $poItems = PurchaseOrderItem::query()->where('purchase_order_id', $order->id)->get();
+                $allReceived = $poItems->isNotEmpty() && $poItems->every(fn (PurchaseOrderItem $item) => (float) $item->received_quantity >= (float) $item->quantity);
+                $someReceived = $poItems->contains(fn (PurchaseOrderItem $item) => (float) $item->received_quantity > 0);
+                $order->update(['status' => $allReceived ? 'received' : ($someReceived ? 'partially_received' : 'issued')]);
+            }
 
             foreach ($movements as $movement) $movement->delete();
 
@@ -128,7 +136,7 @@ class DeleteGoodsReceiptAction
                     : "Menghapus penerimaan {$receipt->number} yang masih menunggu persetujuan",
                 model: $receipt,
                 oldValues: ['receipt' => $oldValues, 'items' => $receipt->items->toArray()],
-                newValues: ['purchase_order_status' => $order->status],
+                newValues: ['purchase_order_status' => $order?->status],
                 userId: $userId,
             );
 

@@ -16,6 +16,9 @@
 
         <div class="d-flex flex-wrap gap-4">
             <div>{{ __('ui.customer_invoice.received_amount') }} <strong class="ms-1">Rp {{ \App\Support\DisplayNumber::format($paid, 2) }}</strong></div>
+            @if ($applied > 0)
+                <div>{{ __('ui.customer_advance.amount_applied') }} <strong class="ms-1">Rp {{ \App\Support\DisplayNumber::format($applied, 2) }}</strong></div>
+            @endif
             <div>{{ __('ui.customer_invoice.outstanding') }} <strong class="ms-1">Rp {{ \App\Support\DisplayNumber::format($outstanding, 2) }}</strong></div>
         </div>
 

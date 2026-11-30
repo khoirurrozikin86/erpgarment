@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CashBankTransaction extends Model
 {
-    protected $fillable = ['company_id', 'cash_bank_account_id', 'counter_chart_account_id', 'supplier_payment_id', 'customer_invoice_receipt_id', 'opening_document_payment_id', 'transaction_date', 'direction', 'amount', 'description', 'reference_number', 'created_by'];
+    protected $fillable = ['company_id', 'cash_bank_account_id', 'counter_chart_account_id', 'supplier_payment_id', 'customer_invoice_receipt_id', 'opening_document_payment_id', 'customer_advance_id', 'supplier_advance_id', 'transaction_date', 'direction', 'amount', 'description', 'reference_number', 'created_by', 'request_id'];
 
     protected function casts(): array
     {

@@ -17,6 +17,15 @@ class DeleteManualCashBankTransactionAction
     {
         DB::transaction(function () use ($transaction, $userId) {
             $transaction = CashBankTransaction::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($transaction->id);
+            if ($transaction->cash_bank_transfer_id) {
+                throw ValidationException::withMessages(['transaction' => __('ui.cash_bank_transfer.managed')]);
+            }
+            if ($transaction->supplier_advance_id) {
+                throw ValidationException::withMessages(['transaction' => __('ui.supplier_advance.cash_managed')]);
+            }
+            if ($transaction->customer_advance_id) {
+                throw ValidationException::withMessages(['transaction' => __('ui.customer_advance.cash_managed')]);
+            }
             if ($transaction->opening_document_payment_id) {
                 throw ValidationException::withMessages(['transaction' => __('ui.opening_documents.payment_managed')]);
             }

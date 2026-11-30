@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Inventory\Queries\StockBalanceQuery;
-use App\Domain\Inventory\Queries\StockFamilyPage;
 use App\Exports\StockBalancesExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StockFamilyTableRequest;
 use App\Models\Product;
 use App\Models\InventoryLot;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -20,22 +20,26 @@ class StockController extends Controller
         return view('super.stocks.index');
     }
 
-    public function dt(StockFamilyTableRequest $request, StockBalanceQuery $query, StockFamilyPage $families): JsonResponse
+    public function dt(StockFamilyTableRequest $request, StockBalanceQuery $query): JsonResponse
     {
         $inputs = $request->validated();
-        $page = $families->get($inputs['start'], $inputs['length'], trim($inputs['search']['value'] ?? ''));
-        $rows = $query->groups($page['ids']->all())->map(function (array $group) {
-            $group['detail_html'] = view('super.stocks.partials.sku-details', ['group' => $group])->render();
-            unset($group['details']);
-            return $group;
-        });
+        $page = $query->page($inputs['start'], $inputs['length'], trim($inputs['search']['value'] ?? ''));
 
         return response()->json([
             'draw' => (int) $inputs['draw'],
             'recordsTotal' => $page['total'],
             'recordsFiltered' => $page['filtered'],
-            'data' => $rows,
+            'data' => $page['rows'],
         ]);
+    }
+
+    public function scan(Request $request, StockBalanceQuery $query): View
+    {
+        $validated = $request->validate(['code' => ['nullable', 'string', 'max:255']]);
+        $code = trim($validated['code'] ?? '');
+        $rows = $code === '' ? collect() : $query->lookup($code);
+
+        return view('super.stocks.scan', compact('code', 'rows'));
     }
 
     public function lots(Product $product): JsonResponse

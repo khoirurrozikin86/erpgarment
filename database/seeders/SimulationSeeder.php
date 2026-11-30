@@ -3,12 +3,14 @@
 namespace Database\Seeders;
 
 use App\Domain\Companies\Services\CompanyContext;
+use App\Domain\Customs\Actions\{SaveBc30Action, SaveBc40Action};
+use App\Domain\Inventory\DTOs\{StockOpnameCountsData, StockOpnameData};
 use App\Domain\Manufacturing\Actions as Manufacturing;
 use App\Domain\Purchasing\Actions as Purchasing;
 use App\Domain\Purchasing\DTOs as PurchaseData;
 use App\Domain\Inventory\Actions as Inventory;
 use App\Domain\Products\Services\ProductVariantService;
-use App\Models\{AuditLog, BillOfMaterial, Category, Company, Customer, MaterialRequest, Product, ProductionOrder, ProductionOrderHeader, Style, Supplier, Unit, User};
+use App\Models\{AuditLog, BillOfMaterial, Category, Company, Customer, GoodsReceipt, GoodsSentNote, MaterialRequest, Product, ProductionOrder, ProductionOrderHeader, Style, Supplier, Unit, User, WipIssueLine};
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\{Auth, DB, Hash};
 use RuntimeException;
@@ -54,6 +56,7 @@ class SimulationSeeder extends Seeder
                 ])->latest('id')->first();
                 if ($existing) {
                     $this->linkExistingProcurement($existing);
+                    $this->completeExistingBcTrace($existing);
                     $this->command?->info('Simulasi sudah tersedia; tidak membuat transaksi/stok ganda.');
                     return;
                 }
@@ -282,8 +285,149 @@ class SimulationSeeder extends Seeder
             'sent_date' => $this->date, 'items' => $shipments,
         ], $this->operator);
         app(Manufacturing\SaveGoodsSentNoteAction::class)->approve($note, $this->reviewer);
+        $this->completeBcTrace($orders->first(), $receipt, $note, $this->operator, $this->reviewer);
 
         return $orders;
+    }
+
+    private function completeExistingBcTrace(AuditLog $marker): void
+    {
+        if ($this->bcTraceSeeded()) {
+            return;
+        }
+
+        $data = $marker->new_values ?? [];
+        $actor = User::find($marker->user_id);
+        if (! $actor || empty($data['date']) || empty($data['production_order_header_id'])) {
+            $this->command?->warn('Penelusuran BC simulasi belum ditambahkan karena penanda sumber tidak lengkap.');
+            return;
+        }
+
+        $orders = ProductionOrder::query()->where('company_id', $this->companyId)
+            ->where('production_order_header_id', $data['production_order_header_id'])
+            ->where('number', self::MO_NUMBER)->where('buyer_po_number', self::BUYER_PO)
+            ->orderBy('id')->get();
+        if ($orders->count() !== 3) {
+            $this->command?->warn('Penelusuran BC simulasi belum ditambahkan karena tiga baris MO atau penanda sumber tidak ditemukan.');
+            return;
+        }
+
+        $receipts = GoodsReceipt::query()->where('invoice_number', 'SIM-INV-001')->where('received_by', $actor->id)
+            ->where('status', 'approved')->whereDate('received_at', $data['date'])
+            ->whereHas('purchaseOrder.purchaseRequest.materialRequest', fn ($requests) => $requests
+                ->where('production_order_header_id', $orders->first()->production_order_header_id)
+                ->where('reason', 'SIM-Stok untuk '.self::MO_NUMBER))
+            ->limit(2)->get();
+        $shipments = GoodsSentNote::query()->where('company_id', $this->companyId)->where('created_by', $actor->id)
+            ->whereDate('sent_date', $data['date'])->whereNotNull('approved_at')
+            ->whereHas('items', fn ($items) => $items->whereIn('production_order_id', $orders->modelKeys()), '=', 3)
+            ->whereDoesntHave('items', fn ($items) => $items->whereNotIn('production_order_id', $orders->modelKeys()))
+            ->limit(2)->get();
+        if ($receipts->count() !== 1 || $shipments->count() !== 1) {
+            $this->command?->warn('Penelusuran BC simulasi belum ditambahkan karena penerimaan atau Surat Jalan sumber tidak dapat dipastikan.');
+            return;
+        }
+
+        $this->call(DocumentNumberingSeeder::class);
+        $this->date = $data['date'];
+        Auth::setUser($actor);
+        $this->completeBcTrace($orders->first(), $receipts->first(), $shipments->first(), $actor->id, $shipments->first()->approved_by ?: $actor->id);
+    }
+
+    private function bcTraceSeeded(): bool
+    {
+        return AuditLog::query()->where('module', 'SIMULATION')
+            ->where('description', 'SIMULATION-BC-TRACE-COMPANY-'.$this->companyId)->exists();
+    }
+
+    private function completeBcTrace(ProductionOrder $order, GoodsReceipt $receipt, GoodsSentNote $shipment, int $operator, int $reviewer): void
+    {
+        $receiptItems = $receipt->items()->with('purchaseOrderItem')->get();
+        $shipmentItems = $shipment->items()->with('productionOrder')->get();
+        $suffix = str_pad((string) $this->companyId, 3, '0', STR_PAD_LEFT);
+        $incomingNumber = 'SIM-BC40-'.$suffix;
+        $outgoingNumber = 'SIM-BC30-'.$suffix;
+        $receiptDate = $receipt->received_at->toDateString();
+        $shipmentDate = $shipment->sent_date->toDateString();
+
+        app(SaveBc40Action::class)->save(null, [
+            'supplier_id' => $receipt->supplier_id,
+            'submission_number' => 'SIM-AJU-IN-'.$suffix,
+            'document_number' => $incomingNumber,
+            'document_date' => $receiptDate,
+            'currency' => 'IDR',
+            'items' => $receiptItems->map(fn ($item) => [
+                'product_id' => $item->product_id,
+                'goods_receipt_item_id' => $item->id,
+                'quantity' => $item->quantity,
+                'unit_price' => $item->purchaseOrderItem?->unit_price ?? 0,
+            ])->all(),
+        ], $this->companyId, $operator, true);
+
+        if (blank($receipt->customs_document_code) && blank($receipt->customs_document_number) && blank($receipt->customs_document_date)) {
+            $receipt->update([
+                'customs_document_code' => 'BC 4.0',
+                'customs_document_number' => $incomingNumber,
+                'customs_document_date' => $receiptDate,
+            ]);
+        }
+
+        app(SaveBc30Action::class)->save(null, [
+            'customer_id' => $order->customer_id,
+            'submission_number' => 'SIM-AJU-OUT-'.$suffix,
+            'document_number' => $outgoingNumber,
+            'document_date' => $shipmentDate,
+            'currency' => 'IDR',
+            'items' => $shipmentItems->map(fn ($item) => [
+                'product_id' => $item->product_id,
+                'goods_sent_note_item_id' => $item->id,
+                'quantity' => $item->quantity,
+                'unit_price' => $item->productionOrder->price_per_unit,
+            ])->all(),
+        ], $this->companyId, $operator, true);
+
+        $wip = $this->seedWipIssue($order, $operator, $reviewer);
+        AuditLog::create([
+            'user_id' => $operator,
+            'action' => 'SEED',
+            'module' => 'SIMULATION',
+            'description' => 'SIMULATION-BC-TRACE-COMPANY-'.$this->companyId,
+            'new_values' => ['goods_receipt_id' => $receipt->id, 'goods_sent_note_id' => $shipment->id,
+                'wip_issue_line_id' => $wip->id, 'production_order_id' => $order->id],
+        ]);
+        $this->command?->info('Penelusuran BC simulasi lengkap untuk MO '.self::MO_NUMBER.' / '.$order->line_color.' / '.$order->line_size.'.');
+    }
+
+    private function seedWipIssue(ProductionOrder $order, int $operator, int $reviewer): WipIssueLine
+    {
+        $category = Category::firstOrCreate(['code' => 'WIP'], ['name' => 'Barang Setengah Jadi', 'is_active' => true]);
+        $product = Product::create([
+            'code' => 'SIM-WIP-PANEL-'.$this->companyId,
+            'name' => 'SIM-Panel potongan contoh',
+            'category_id' => $category->id,
+            'unit_id' => Unit::where('code', 'PCS')->value('id'),
+            'color' => $order->line_color,
+            'size' => $order->line_size,
+            'style_code' => self::STYLE,
+            'product_type' => 'stock',
+            'garment_item_type' => 'work_in_process',
+            'track_stock' => true,
+            'is_active' => true,
+        ]);
+
+        $count = app(Inventory\CreateStockOpnameAction::class)(
+            new StockOpnameData([$product->id], 'SIM-Stok awal panel WIP contoh untuk '.self::MO_NUMBER), $operator);
+        $count = app(Inventory\SaveStockOpnameCountsAction::class)(
+            $count, new StockOpnameCountsData([['product_id' => $product->id, 'counted_quantity' => 1]]), $operator);
+        app(Inventory\PostStockOpnameAction::class)($count, $reviewer);
+
+        return app(Inventory\SaveWipIssueAction::class)->create([
+            'transaction_date' => now()->toDateString(),
+            'product_id' => $product->id,
+            'production_order_id' => $order->id,
+            'quantity' => 1,
+            'description' => 'SIM-Pengeluaran satu panel WIP contoh untuk evaluasi produksi',
+        ], $operator);
     }
 
     private function id(string $key): int

@@ -56,6 +56,39 @@ class InventoryReportQuery
         return $summary;
     }
 
+    public function page(string $fromDate, string $toDate, int $start, int $length, string $search): array
+    {
+        $query = $this->builder($fromDate, $toDate);
+        $total = (clone $query)->count();
+        $filtered = $total;
+
+        if ($search !== '') {
+            $pattern = '%'.$search.'%';
+            $query->where(fn (Builder $sku) => $sku->where('code', 'like', $pattern)
+                ->orWhere('name', 'like', $pattern)->orWhere('color', 'like', $pattern)->orWhere('size', 'like', $pattern)
+                ->orWhereHas('parentProduct', fn (Builder $parent) => $parent->where('code', 'like', $pattern)->orWhere('name', 'like', $pattern)));
+            $filtered = (clone $query)->count();
+        }
+
+        $rows = $query->addSelect(['products.color', 'products.size'])->reorder()
+            ->orderByRaw('COALESCE((SELECT parent.code FROM products AS parent WHERE parent.id = products.parent_product_id), products.code)')
+            ->orderBy('code')->orderBy('id')->offset($start)->limit($length)->get()->map(function (Product $product) {
+                $balances = $this->skuBalances($product);
+
+                return [
+                    ...$balances,
+                    'parent_code' => $product->parentProduct?->code ?? $product->code,
+                    'name' => $product->name,
+                    'category' => $product->category?->name,
+                    'unit' => $product->unit?->symbol ?: $product->unit?->name,
+                    'color' => filled($product->color) ? $product->color : $balances['color'],
+                    'size' => filled($product->size) ? $product->size : $balances['size'],
+                ];
+            });
+
+        return compact('total', 'filtered', 'rows');
+    }
+
     public function groups(string $fromDate, string $toDate, ?array $parentIds = null): Collection
     {
         $products = $this->builder($fromDate, $toDate)
@@ -67,20 +100,7 @@ class InventoryReportQuery
             ->map(function ($products) {
                 $first = $products->first();
                 $parent = $first->parentProduct ?? $first;
-                $details = $products->map(function (Product $product) {
-                    $opening = (float) ($product->opening_balance ?? 0);
-                    $incoming = (float) ($product->quantity_in ?? 0);
-                    $outgoing = abs((float) ($product->quantity_out ?? 0));
-                    $closing = round($opening + $incoming - $outgoing, 4);
-                    $threshold = $this->threshold($product);
-
-                    return [
-                        'id' => $product->id, 'code' => $product->code,
-                        ...StockMovementDimensions::summarize($product->stockMovements),
-                        'opening' => $opening, 'incoming' => $incoming, 'outgoing' => $outgoing, 'closing' => $closing,
-                        'threshold' => $threshold, 'status' => $this->status($closing, $threshold),
-                    ];
-                });
+                $details = $products->map(fn (Product $product) => $this->skuBalances($product));
                 $closing = round($details->sum('closing'), 4);
 
                 return [
@@ -96,6 +116,22 @@ class InventoryReportQuery
                         && $sku['color'] === '—' && $sku['size'] === '—')->values(),
                 ];
             })->sortBy('code', SORT_NATURAL)->values();
+    }
+
+    private function skuBalances(Product $product): array
+    {
+        $opening = (float) ($product->opening_balance ?? 0);
+        $incoming = (float) ($product->quantity_in ?? 0);
+        $outgoing = abs((float) ($product->quantity_out ?? 0));
+        $closing = round($opening + $incoming - $outgoing, 4);
+        $threshold = $this->threshold($product);
+
+        return [
+            'id' => $product->id, 'code' => $product->code,
+            ...StockMovementDimensions::summarize($product->stockMovements),
+            'opening' => $opening, 'incoming' => $incoming, 'outgoing' => $outgoing, 'closing' => $closing,
+            'threshold' => $threshold, 'status' => $this->status($closing, $threshold),
+        ];
     }
 
     private function threshold(Product $product): float

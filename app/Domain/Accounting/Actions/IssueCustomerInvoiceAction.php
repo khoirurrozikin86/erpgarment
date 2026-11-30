@@ -4,6 +4,8 @@ namespace App\Domain\Accounting\Actions;
 
 use App\Domain\Accounting\Queries\CustomerInvoiceShipmentQuery;
 use App\Domain\Accounting\Services\AccountingPeriodLock;
+use App\Domain\Accounting\Services\CustomerReceivableAccountService;
+use App\Domain\Accounting\Services\ExchangeRateService;
 use App\Domain\Accounting\Services\JournalEntryService;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Companies\Services\CompanyContext;
@@ -12,6 +14,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\DocumentNumbering;
+use App\Models\Product;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
@@ -26,15 +29,21 @@ class IssueCustomerInvoiceAction
         private DocumentNumberService $numbers,
         private AuditLogService $audit,
         private CustomerInvoiceShipmentQuery $shipments,
+        private ExchangeRateService $rates,
+        private CustomerReceivableAccountService $receivables,
     ) {}
 
-    public function __invoke(array $data, int $userId): CustomerInvoice
+    public function __invoke(array $data, int $userId, bool $cashSale = false): CustomerInvoice
     {
-        return DB::transaction(function () use ($data, $userId) {
+        return DB::transaction(function () use ($data, $userId, $cashSale) {
             $this->periods->lockCompany();
             $companyId = $this->company->id();
             $existing = CustomerInvoice::query()->where('company_id', $companyId)->where('request_id', $data['request_id'])->first();
             if ($existing) {
+                if ($existing->is_cash_sale !== $cashSale) {
+                    throw ValidationException::withMessages(['invoice' => __('ui.cash_sale.request_conflict')]);
+                }
+
                 return $existing;
             }
 
@@ -49,20 +58,32 @@ class IssueCustomerInvoiceAction
                 : null;
             $sourceLines = $shipment['lines'] ?? $data['lines'];
             $currency = $shipment['currency'] ?? 'IDR';
-            $exchangeRate = $currency === 'IDR' ? null : ($data['exchange_rate'] ?? null);
+            $exchangeRate = $currency === 'IDR'
+                ? null
+                : ($data['exchange_rate'] ?? $this->rates->effective($currency, $data['invoice_date'])?->rate);
             if ($currency !== 'IDR' && $exchangeRate === null) {
                 throw ValidationException::withMessages(['exchange_rate' => __('ui.customer_invoice.exchange_rate_required')]);
             }
 
-            $accounts = ChartOfAccount::query()->where('company_id', $companyId)
-                ->where('is_active', true)->where('is_group', false)->whereIn('code', ['1130', '4100'])->get()->keyBy('code');
-            if ($accounts->get('1130')?->account_type !== 'asset' || $accounts->get('4100')?->account_type !== 'revenue') {
-                throw ValidationException::withMessages(['invoice' => __('ui.customer_invoice.missing_accounts')]);
+            $receivable = $this->receivables->resolve((int) $data['customer_id']);
+            $sales = ChartOfAccount::query()->where('company_id', $companyId)->where('code', '4100')
+                ->where('account_type', 'revenue')->where('is_active', true)->where('is_group', false)->first();
+            if (!$sales) {
+                throw ValidationException::withMessages(['invoice' => __('ui.customer_receivable_account.missing_sales')]);
             }
 
             $lines = [];
             $total = BigDecimal::zero();
-            foreach ($sourceLines as $line) {
+            $manualCashSale = $cashSale && !$shipmentId;
+            $products = $manualCashSale
+                ? Product::query()->where('is_active', true)->where('track_stock', false)
+                    ->whereKey(array_column($sourceLines, 'product_id'))->get(['id', 'code', 'name'])->keyBy('id')
+                : collect();
+            foreach ($sourceLines as $index => $line) {
+                $product = $manualCashSale ? $products->get($line['product_id'] ?? null) : null;
+                if ($manualCashSale && !$product) {
+                    throw ValidationException::withMessages(["lines.$index.product_id" => __('ui.cash_sale.invalid_product')]);
+                }
                 $unitPrice = BigDecimal::of($line['unit_price'])->multipliedBy($exchangeRate ?? 1)->toScale(4, RoundingMode::HalfUp);
                 if ($unitPrice->isGreaterThan('99999999999999.9999')) {
                     throw ValidationException::withMessages(['invoice' => __('ui.customer_invoice.invalid_total')]);
@@ -70,7 +91,8 @@ class IssueCustomerInvoiceAction
                 $lineTotal = $unitPrice->multipliedBy($line['quantity'])->toScale(2, RoundingMode::HalfUp);
                 $total = $total->plus($lineTotal);
                 $lines[] = [
-                    'description' => $line['description'],
+                    'description' => $product ? mb_substr($product->code.' — '.$product->name, 0, 255) : $line['description'],
+                    'product_id' => $product?->id,
                     'quantity' => $line['quantity'],
                     'unit_price' => (string) $unitPrice,
                     'source_unit_price' => $exchangeRate !== null ? $line['unit_price'] : null,
@@ -95,13 +117,14 @@ class IssueCustomerInvoiceAction
                 'reference_number' => $number,
                 'description' => __('ui.customer_invoice.journal_description', ['number' => $number]),
                 'lines' => [
-                    ['chart_of_account_id' => $accounts['1130']->id, 'debit' => $total, 'credit' => 0],
-                    ['chart_of_account_id' => $accounts['4100']->id, 'debit' => 0, 'credit' => $total],
+                    ['chart_of_account_id' => $receivable->id, 'debit' => $total, 'credit' => 0],
+                    ['chart_of_account_id' => $sales->id, 'debit' => 0, 'credit' => $total],
                 ],
             ], $userId);
 
             $invoice = CustomerInvoice::create([
                 'company_id' => $companyId,
+                'is_cash_sale' => $cashSale,
                 'customer_id' => $data['customer_id'],
                 'goods_sent_note_id' => $shipmentId,
                 'journal_entry_id' => $journal->id,

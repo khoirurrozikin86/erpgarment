@@ -4,8 +4,11 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="page-title mb-0">{{ __('ui.customer_invoice.title') }} {{ $invoice->number }}</h4>
         <div class="d-flex flex-wrap gap-2">
+            @if (auth()->user()->can('outgoing-tax-invoice.view') && auth()->user()->can('outgoing-tax-invoice.create'))
+                <a class="btn btn-outline-primary" href="{{ route('super.outgoing-tax-invoices.index', ['invoice' => $invoice->id]) }}">{{ __('ui.outgoing_tax_invoice.title') }}</a>
+            @endif
             <a class="btn btn-outline-primary" href="{{ route('super.customer-invoices.pdf', $invoice) }}" target="_blank" rel="noopener">{{ __('ui.modules.view_pdf') }}</a>
-            <a class="btn btn-outline-secondary" href="{{ route('super.customer-invoices.index') }}">{{ __('ui.common.back') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ route($invoice->is_cash_sale ? 'super.cash-sales.index' : 'super.customer-invoices.index') }}">{{ __('ui.common.back') }}</a>
         </div>
     </div>
     <div class="card mb-3">
@@ -27,4 +30,5 @@
         </div>
     </div>
     @include('super.customer-invoices.receipts')
+    @include('super.customer-invoices.advance')
 @endsection

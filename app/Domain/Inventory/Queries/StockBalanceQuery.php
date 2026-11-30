@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class StockBalanceQuery
 {
-    public function builder(): Builder
+    public function builder(bool $includeGlobalBalance = true): Builder
     {
         return Product::query()
             ->where('track_stock', true)
@@ -17,56 +17,69 @@ class StockBalanceQuery
             ->with(['stockMovements' => fn ($movements) => $movements->withTransactionDimensions()])
             ->select([
                 'id', 'code', 'name', 'category_id', 'unit_id', 'parent_product_id',
-                'min_stock', 'max_stock', 'reorder_point', 'track_stock',
+                'min_stock', 'max_stock', 'reorder_point', 'track_stock', 'color', 'size',
             ])
-            ->addSelect(['global_quantity' => DB::table('product_stocks as balances')
+            ->when($includeGlobalBalance, fn (Builder $query) => $query->addSelect(['global_quantity' => DB::table('product_stocks as balances')
                 ->join('products as family', 'family.id', '=', 'balances.product_id')
                 ->where(fn ($family) => $family
                     ->whereRaw('family.id = COALESCE(products.parent_product_id, products.id)')
                     ->orWhereRaw('family.parent_product_id = COALESCE(products.parent_product_id, products.id)'))
-                ->selectRaw('SUM(balances.quantity)')])
+                ->selectRaw('SUM(balances.quantity)')]))
             ->orderBy('name');
     }
 
-    public function groups(array $parentIds): Collection
+    public function page(int $start, int $length, string $search): array
     {
-        $productsByParent = $this->builder()->where(fn (Builder $query) => $query
-            ->whereKey($parentIds)->orWhereIn('parent_product_id', $parentIds))
-            ->orderBy('code')->get()
-            ->groupBy(fn (Product $product) => $product->parent_product_id ?? $product->id);
+        $query = $this->builder(includeGlobalBalance: false);
+        $total = (clone $query)->count();
+        $filtered = $total;
 
-        return collect($parentIds)->map(function (int $id) use ($productsByParent) {
-            $products = $productsByParent->get($id);
-            if (!$products) {
-                return null;
-            }
+        if ($search !== '') {
+            $pattern = '%'.$search.'%';
+            $query->where(fn (Builder $sku) => $sku->where('code', 'like', $pattern)
+                ->orWhere('name', 'like', $pattern)->orWhere('color', 'like', $pattern)->orWhere('size', 'like', $pattern)
+                ->orWhereHas('parentProduct', fn (Builder $parent) => $parent->where('code', 'like', $pattern)->orWhere('name', 'like', $pattern)));
+            $filtered = (clone $query)->count();
+        }
 
-            $first = $products->first();
-            $parent = $first->parentProduct ?? $first;
-            $quantity = (float) ($first->global_quantity ?? 0);
-            $threshold = $this->threshold($parent);
-            $details = $products->map(function (Product $product) {
-                $quantity = (float) ($product->stock?->quantity ?? 0);
-                $threshold = $this->threshold($product);
+        $rows = $query->reorder()->orderByRaw('COALESCE((SELECT parent.code FROM products AS parent WHERE parent.id = products.parent_product_id), products.code)')
+            ->orderBy('code')->orderBy('id')->offset($start)->limit($length)->get()->map($this->stockRow(...));
 
-                return [
-                    'id' => $product->id, 'code' => $product->code, 'name' => $product->name,
-                    ...StockMovementDimensions::summarize($product->stockMovements),
-                    'quantity' => $quantity, 'threshold' => $threshold,
-                    'status' => $this->status($quantity, $threshold),
-                ];
-            });
+        return compact('total', 'filtered', 'rows');
+    }
 
-            return [
-                'code' => $parent->code, 'name' => $parent->name, 'category' => $first->category?->name,
-                'unit' => $first->unit?->symbol ?: $first->unit?->name,
-                'quantity' => $quantity, 'threshold' => $threshold,
-                'status' => $this->status($quantity, $threshold),
-                'details' => $details->reject(fn (array $sku) => $details->count() > 1
-                    && $sku['id'] === $id && $sku['quantity'] === 0.0
-                    && $sku['color'] === '—' && $sku['size'] === '—')->values(),
-            ];
-        })->filter()->values();
+    public function lookup(string $code): Collection
+    {
+        $product = Product::query()->where('code', $code)->first(['id', 'code']);
+
+        if ($product === null) {
+            return collect();
+        }
+
+        return $this->builder(includeGlobalBalance: false)
+            ->where(fn (Builder $items) => $items->whereKey($product->id)->orWhere('parent_product_id', $product->id))
+            ->reorder()->orderBy('code')->orderBy('id')->get()->map($this->stockRow(...));
+    }
+
+    private function stockRow(Product $product): array
+    {
+        $dimensions = StockMovementDimensions::summarize($product->stockMovements);
+        $quantity = (float) ($product->stock?->quantity ?? 0);
+        $threshold = $this->threshold($product);
+
+        return [
+            'id' => $product->id,
+            'parent_code' => $product->parentProduct?->code ?? $product->code,
+            'code' => $product->code,
+            'name' => $product->name,
+            'color' => filled($product->color) ? $product->color : $dimensions['color'],
+            'size' => filled($product->size) ? $product->size : $dimensions['size'],
+            'category' => $product->category?->name,
+            'unit' => $product->unit?->symbol ?: $product->unit?->name,
+            'quantity' => $quantity,
+            'threshold' => $threshold,
+            'status' => $this->status($quantity, $threshold),
+        ];
     }
 
     private function threshold(Product $product): float

@@ -8,7 +8,7 @@ use App\Domain\Inventory\Queries\WipIssueTableQuery;
 use App\Domain\Settings\Services\DocumentNumberService;
 use App\Exports\WipIssuesExport;
 use App\Http\Controllers\Controller;
-use App\Models\{Product, WipIssueLine};
+use App\Models\{Product, ProductionOrder, WipIssueLine};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -25,6 +25,8 @@ class WipIssueController extends Controller
         return DataTables::eloquent($query->builder($company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('number', fn (WipIssueLine $line) => $line->document?->number)
             ->addColumn('transaction_date', fn (WipIssueLine $line) => $line->document?->transaction_date?->format('Y-m-d'))
+            ->addColumn('production_order', fn (WipIssueLine $line) => $line->productionOrder?->number ?? '—')
+            ->addColumn('production_variant', fn (WipIssueLine $line) => $line->productionOrder ? $this->variantLabel($line->productionOrder) : '—')
             ->addColumn('code', fn (WipIssueLine $line) => $line->product?->code)
             ->addColumn('name', fn (WipIssueLine $line) => $line->product?->name)
             ->addColumn('unit', fn (WipIssueLine $line) => $line->product?->unit?->symbol ?: $line->product?->unit?->name ?: '—')
@@ -32,10 +34,33 @@ class WipIssueController extends Controller
             ->addColumn('creator', fn (WipIssueLine $line) => $line->document?->creator?->name ?: '—')
             ->addColumn('actions', function (WipIssueLine $line) {
                 $links = '';
-                if (auth()->user()->can('wip-issues.update')) $links .= '<li><button type="button" class="dropdown-item btn-edit-wip-issue" data-id="'.(int)$line->id.'" data-number="'.e($line->document?->number).'" data-date="'.$line->document?->transaction_date?->format('Y-m-d').'" data-product="'.(int)$line->product_id.'" data-code="'.e($line->product?->code).'" data-name="'.e($line->product?->name).'" data-unit="'.e($line->product?->unit?->symbol ?: $line->product?->unit?->name ?: '').'" data-quantity="'.e($line->quantity).'" data-description="'.e($line->description).'">'.e(__('ui.common.edit')).'</button></li>';
+                if (auth()->user()->can('wip-issues.update')) $links .= '<li><button type="button" class="dropdown-item btn-edit-wip-issue" data-id="'.(int)$line->id.'" data-number="'.e($line->document?->number).'" data-date="'.$line->document?->transaction_date?->format('Y-m-d').'" data-product="'.(int)$line->product_id.'" data-code="'.e($line->product?->code).'" data-name="'.e($line->product?->name).'" data-unit="'.e($line->product?->unit?->symbol ?: $line->product?->unit?->name ?: '').'" data-order="'.e($line->production_order_id).'" data-order-label="'.e($line->productionOrder ? $line->productionOrder->number.' · '.$this->variantLabel($line->productionOrder) : '').'" data-quantity="'.e($line->quantity).'" data-description="'.e($line->description).'">'.e(__('ui.common.edit')).'</button></li>';
                 if (auth()->user()->can('wip-issues.delete')) $links .= '<li><button type="button" class="dropdown-item text-danger btn-delete-wip-issue" data-url="'.e(route('super.wip-issues.destroy', $line)).'" data-number="'.e($line->document?->number).'">'.e(__('ui.common.delete')).'</button></li>';
                 return $links ? '<div class="dropdown"><button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown"><i data-feather="more-vertical" class="icon-sm"></i></button><ul class="dropdown-menu dropdown-menu-end">'.$links.'</ul></div>' : '';
             })->rawColumns(['actions'])->toJson();
+    }
+
+    public function orders(Request $request, CompanyContext $company): JsonResponse
+    {
+        $filters = $request->validate(['q' => ['required', 'string', 'max:100']]);
+        $search = '%'.trim($filters['q']).'%';
+
+        $orders = ProductionOrder::query()->where('company_id', $company->id())
+            ->where(fn ($orders) => $orders->where('number', 'like', $search)
+                ->orWhere('buyer_po_number', 'like', $search)
+                ->orWhereHas('outputProduct', fn ($products) => $products->where('code', 'like', $search)))
+            ->with('outputProduct:id,code,color,size')
+            ->orderByDesc('id')->limit(30)->get();
+
+        return response()->json($orders->map(fn (ProductionOrder $order) => [
+            'id' => $order->id,
+            'label' => $order->number.' · '.$this->variantLabel($order),
+        ]));
+    }
+
+    private function variantLabel(ProductionOrder $order): string
+    {
+        return implode(' / ', array_filter([$order->outputProduct?->code, $order->line_color, $order->line_size], fn ($value) => filled($value)));
     }
 
     public function productsDt(WipIssueTableQuery $query): JsonResponse
@@ -89,6 +114,7 @@ class WipIssueController extends Controller
     {
         return $request->validate([
             'transaction_date' => ['required', 'date_format:Y-m-d'],
+            'production_order_id' => ['nullable', 'integer', 'min:1'],
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.9999'],
             'description' => ['nullable', 'string', 'max:2000'],

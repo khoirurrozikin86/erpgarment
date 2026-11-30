@@ -5,6 +5,8 @@
 @forelse($section['rows'] as $row)<tr><td>{{ $loop->iteration }}</td>@foreach($row as $value)
     @if($loop->index === $section['quantity_column'] && $value !== null && $value !== '')
         <td class="text-end" @if($spreadsheet ?? false) data-type="n" data-format="#,##0.####" @endif>{{ ($spreadsheet ?? false) ? (float) $value : \App\Support\DisplayNumber::format($value, 4) }}</td>
+    @elseif(!($spreadsheet ?? false) && $loop->index === ($section['wip_document_column'] ?? null) && auth()->user()->can('wip-issues.view'))
+        <td><a href="{{ route('super.wip-issues.index', ['document' => $value]) }}">{{ $value }}</a></td>
     @else
         <td>{{ $value === null || $value === '' ? '—' : $value }}</td>
     @endif

@@ -44,9 +44,11 @@
             <a class="btn btn-sm btn-outline-secondary" href="{{ route($reportRoute.'trace', $traceParameters) }}">
                 {{ __('bc_reports.back') }}
             </a>
-            <a class="btn btn-sm btn-outline-primary" href="{{ route($reportRoute.'trace.results', [...$traceParameters, 'export' => 1]) }}">
-                {{ __('bc_reports.export_excel') }}
-            </a>
+            @unless(\App\Http\Middleware\RestrictCustomsReportAccess::appliesTo(auth()->user()))
+                <a class="btn btn-sm btn-outline-primary" href="{{ route($reportRoute.'trace.results', [...$traceParameters, 'export' => 1]) }}">
+                    {{ __('bc_reports.export_excel') }}
+                </a>
+            @endunless
         </div>
         @include('super.reports.'.$reportDirection.'.sections')
     </main>

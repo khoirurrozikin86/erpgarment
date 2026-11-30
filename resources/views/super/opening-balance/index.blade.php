@@ -7,6 +7,9 @@
         @foreach (['receivable', 'payable'] as $kind)
             <a href="{{ route('super.opening-documents.index', $kind) }}" class="btn btn-outline-primary">{{ __('ui.opening_documents.' . $kind) }}</a>
         @endforeach
+        @foreach (['sales', 'purchase'] as $kind)
+            <a href="{{ route('super.opening-advances.index', $kind) }}" class="btn btn-outline-primary">{{ __('ui.opening_advance.' . $kind) }}</a>
+        @endforeach
     </div>
     @if (session('opening_posted'))
         <div class="alert alert-success" role="status">{{ session('opening_posted') }}</div>

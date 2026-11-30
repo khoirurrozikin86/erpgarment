@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RestrictCustomsReportAccess;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,12 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        if (RestrictCustomsReportAccess::appliesTo($request->user())) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route(RestrictCustomsReportAccess::LANDING);
+        }
 
         return redirect()->intended(route('super.dashboard', absolute: false));
     }
