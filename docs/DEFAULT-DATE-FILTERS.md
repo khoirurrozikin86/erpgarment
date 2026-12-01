@@ -1,8 +1,8 @@
 # Default filter periode
 
-Permintaan pengguna: default filter tanggal satu bulan untuk semua modul. Interpretasi yang dipakai: tanggal 1 bulan berjalan sampai hari ini. Nilai filter yang dikirim pengguna tetap dipertahankan. Tanggal dokumen/form transaksi tidak diubah.
+Permintaan pengguna: default filter tanggal satu bulan untuk semua modul. Rentang default memakai tanggal satu bulan kalender sebelum hari ini sampai hari ini. Tanggal yang tidak ada pada bulan sebelumnya memakai hari terakhir bulan tersebut. Nilai filter yang dikirim pengguna tetap dipertahankan. Tanggal dokumen/form transaksi tidak diubah.
 
-Default halaman yang sebelumnya hari ini, 30 hari terakhir, atau awal tahun disamakan. Fallback backend daftar/export tanpa parameter periode menggunakan awal bulan sampai hari ini; BC, dashboard dan laporan yang sudah sama tetap memakai default tersebut.
+Default halaman yang sebelumnya hari ini, 30 hari terakhir, atau awal tahun disamakan. Fallback backend daftar/export tanpa parameter periode menggunakan satu bulan terakhir sampai hari ini, termasuk BC, Dashboard, dan laporan.
 
 Test/build tidak dijalankan sesuai instruksi proyek. Tidak ada migration.
 

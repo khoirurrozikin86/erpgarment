@@ -22,6 +22,11 @@ class IncomingTaxInvoiceController extends Controller
         ]);
         $fromDate = $filters['from_date'] ?? null;
         $toDate = $filters['to_date'] ?? null;
+        if (! array_key_exists('from_date', $filters) && ! array_key_exists('to_date', $filters)) {
+            $today = now();
+            $toDate = $today->toDateString();
+            $fromDate = $today->subMonthNoOverflow()->toDateString();
+        }
         $selectedReceipt = $filters['receipt'] ?? null;
         $records = IncomingTaxInvoice::query()->where('company_id', $company->id())
             ->when($fromDate, fn ($query) => $query->where('tax_date', '>=', $fromDate))

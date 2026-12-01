@@ -12,7 +12,7 @@ use Illuminate\Validation\{Rule,ValidationException};
 use Maatwebsite\Excel\Facades\Excel;
 class Bc20Controller extends Controller {
  private function filters(Request $r):array {
-  $f=$r->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d'],'search'=>['nullable','string','max:100'],'per_page'=>['nullable','integer','in:10,25,50,100']]);$f['from_date']??=now()->startOfMonth()->toDateString();$f['to_date']??=now()->toDateString();if($f['from_date']>$f['to_date'])throw ValidationException::withMessages(['to_date'=>__('bc20.invalid_range')]);return $f;
+  $f=$r->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d'],'search'=>['nullable','string','max:100'],'per_page'=>['nullable','integer','in:10,25,50,100']]);$f['from_date']??=now()->subMonthNoOverflow()->toDateString();$f['to_date']??=now()->toDateString();if($f['from_date']>$f['to_date'])throw ValidationException::withMessages(['to_date'=>__('bc20.invalid_range')]);return $f;
  }
  public function index(Request $r,CompanyContext $c,Bc20Query $q){
   $filters=$this->filters(new Request($r->except(['search'])));

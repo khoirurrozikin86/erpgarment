@@ -20,6 +20,11 @@ class ProductionMaterialCostController extends Controller
             ->groupBy('number')->orderByDesc('latest_date')->orderBy('number')->get();
         $fromDate = $filters['from_date'] ?? null;
         $toDate = $filters['to_date'] ?? null;
+        if (! array_key_exists('from_date', $filters) && ! array_key_exists('to_date', $filters)) {
+            $today = now();
+            $toDate = $today->toDateString();
+            $fromDate = $today->subMonthNoOverflow()->toDateString();
+        }
         $number = $filters['mo'] ?? null;
         $order = $number === null ? null : $report->orders()->where('number', $number)->orderBy('id')->firstOrFail(['id', 'number', 'buyer_po_number']);
         $entries = null;

@@ -115,6 +115,7 @@ return [
     'material_calculation' => 'Material calculation breakdown',
     'calculation_hint' => 'Uses MO requirement snapshots: order qty ÷ BOM output × consumption × (1 + allowance%). Requested = required minus already issued. Matching SKUs are summarized in the request table; creating an MR does not deduct stock.',
     'order_qty' => 'Order qty',
+    'total_order_qty' => 'Total Order Qty',
     'required' => 'Required',
     'request_qty' => 'Requested qty',
     'total' => 'Total',

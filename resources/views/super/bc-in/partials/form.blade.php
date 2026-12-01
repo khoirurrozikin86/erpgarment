@@ -219,7 +219,7 @@
                 <form id="bc-document-dates" class="row g-2 align-items-end mb-3">
                     <div class="col-sm-auto">
                         <label class="form-label" for="bc-document-from">{{ $label('document_date') }}</label>
-                        <input id="bc-document-from" type="date" required class="form-control form-control-sm" value="{{ now()->startOfMonth()->toDateString() }}">
+                        <input id="bc-document-from" type="date" required class="form-control form-control-sm" value="{{ now()->subMonthNoOverflow()->toDateString() }}">
                     </div>
                     <div class="col-sm-auto">
                         <label class="form-label" for="bc-document-to">{{ $label('to') }}</label>

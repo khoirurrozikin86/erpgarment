@@ -97,7 +97,7 @@ class MaterialRequestController extends Controller
                 }
             }],
         ]);
-        $fromDate = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $fromDate = $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString();
         $toDate = $filters['to_date'] ?? now()->toDateString();
 
         return Excel::download(
@@ -182,7 +182,7 @@ class MaterialRequestController extends Controller
             }],
         ]);
 
-        return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+        return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('requester_name', fn (MaterialRequest $request) => $request->requester?->name ?? __('ui.workflow.deleted_user'))
             ->addColumn('buyer_po_number', fn (MaterialRequest $request) => $request->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('product_label', function (MaterialRequest $request) use ($sourceSummary) {

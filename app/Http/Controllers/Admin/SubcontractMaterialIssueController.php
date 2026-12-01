@@ -25,7 +25,7 @@ class SubcontractMaterialIssueController extends Controller
     private function filters(Request $request): array
     {
         $f=$request->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d'],'search'=>['nullable','string','max:100'],'per_page'=>['nullable','integer','in:10,25,50,100']]);
-        $f['from_date']??=now()->startOfMonth()->toDateString();$f['to_date']??=now()->toDateString();
+        $f['from_date']??=now()->subMonthNoOverflow()->toDateString();$f['to_date']??=now()->toDateString();
         if($f['from_date']>$f['to_date'])throw ValidationException::withMessages(['to_date'=>__($this->translation.'.invalid_range')]);
         return $f;
     }

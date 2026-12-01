@@ -18,7 +18,7 @@ class DashboardController extends Controller
 
         $filters=$request->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d']]);
         $filters['to_date'] ??= today()->toDateString();
-        $filters['from_date'] ??= Carbon::parse($filters['to_date'])->subDays(13)->toDateString();
+        $filters['from_date'] ??= Carbon::parse($filters['to_date'])->subMonthNoOverflow()->toDateString();
         if($filters['from_date']>$filters['to_date'])throw \Illuminate\Validation\ValidationException::withMessages(['to_date'=>__('dashboard_flow.invalid_range')]);
         $user=$request->user();$companyId=$company->has()?$company->id():null;
         $flow=[];

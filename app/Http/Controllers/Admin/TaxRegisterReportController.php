@@ -6,6 +6,7 @@ use App\Domain\Accounting\Queries\TaxRegisterReportQuery;
 use App\Exports\TaxRegisterReportExport;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -39,7 +40,7 @@ class TaxRegisterReportController extends Controller
             'to_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $to = $data['to_date'] ?? today()->toDateString();
-        $from = $data['from_date'] ?? substr($to, 0, 7).'-01';
+        $from = $data['from_date'] ?? Carbon::parse($to)->subMonthNoOverflow()->toDateString();
         if ($from > $to) {
             throw ValidationException::withMessages(['to_date' => __('ui.modules.date_end_invalid')]);
         }

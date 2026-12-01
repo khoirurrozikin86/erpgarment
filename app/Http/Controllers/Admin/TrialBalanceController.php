@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Accounting\Queries\TrialBalanceQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -18,7 +19,7 @@ class TrialBalanceController extends Controller
         ]);
 
         $toDate = $filters['to_date'] ?? now()->toDateString();
-        $fromDate = $filters['from_date'] ?? substr($toDate, 0, 7) . '-01';
+        $fromDate = $filters['from_date'] ?? Carbon::parse($toDate)->subMonthNoOverflow()->toDateString();
 
         if ($fromDate > $toDate) {
             throw ValidationException::withMessages(['to_date' => __('ui.general_ledger.invalid_date_range')]);

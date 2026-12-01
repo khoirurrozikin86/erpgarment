@@ -81,7 +81,7 @@ class ProductionOrderController extends Controller
                 }
             }],
         ]);
-        $fromDate = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $fromDate = $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString();
         $toDate = $filters['to_date'] ?? now()->toDateString();
 
         return Excel::download(

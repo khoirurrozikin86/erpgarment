@@ -113,7 +113,7 @@ $(function () {
     $.ajax({url: this.action, method: 'POST', data: $(this).serialize(), dataType: 'json'})
         .done(result => {
             const date = this.elements['receipt_date'].value;
-            const from = @json(now()->startOfMonth()->toDateString());
+            const from = @json(now()->subMonthNoOverflow()->toDateString());
             const to = @json(now()->toDateString());
             const params = new URLSearchParams({from_date: date < from ? date : from, to_date: date > to ? date : to});
             Swal.fire({icon: 'success', text: result.message + ' (' + result.number + ')'}).then(() => {

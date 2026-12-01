@@ -64,7 +64,7 @@ class StockCardController extends Controller
 
         return DataTables::eloquent($query->movements(
             isset($filters['product_id']) ? (int) $filters['product_id'] : null,
-            $filters['from_date'] ?? now()->startOfMonth()->toDateString(),
+            $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
             $filters['to_date'] ?? now()->toDateString(),
             (bool) ($filters['family'] ?? false),
         ))
@@ -120,7 +120,7 @@ class StockCardController extends Controller
         ]);
         $family = (bool) ($filters['family'] ?? false);
         $product = $this->selectedProduct($filters['product_id'], $family);
-        $from = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $from = $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString();
         $to = $filters['to_date'] ?? now()->toDateString();
         $details = $family ? collect($query->familyDetails($product, $from, $to, $report)) : null;
         $balances = $family
@@ -151,7 +151,7 @@ class StockCardController extends Controller
         return Excel::download(
             new StockCardExport(
                 (int) $product->id,
-                $filters['from_date'] ?? now()->startOfMonth()->toDateString(),
+                $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
                 $filters['to_date'] ?? now()->toDateString(),
                 $family,
             ),

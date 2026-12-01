@@ -286,10 +286,17 @@
                         (detail.style || '—') + ' / ' +
                         (detail.color || '—') + ' / ' +
                         (detail.size || '—') + ' / ' +
-                        number(detail.quantity)
+                        (detail.quantity == null ? '—' : number(detail.quantity))
                     );
                     section.append(line);
                 });
+                const orderQuantities = details.filter(detail => detail.quantity != null);
+                const orderTotal = orderQuantities.length
+                    ? number(orderQuantities.reduce((total, detail) => total + Number(detail.quantity), 0))
+                    : '—';
+                section.append($('<div class="fw-semibold mt-2">').text(
+                    @json(__('variants.total_order_qty')) + ' · ' + orderTotal
+                ));
                 const materials = details.flatMap(d => d.materials || []);
                 if (materials.length && !createPage) {
                     section.append($('<h6>').text(@json(__('variants.material_calculation'))));

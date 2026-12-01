@@ -42,6 +42,8 @@
     </table>
 
     @if ($productionDetails->isNotEmpty())
+        @php($orderQuantities = $productionDetails->pluck('quantity')->filter(fn ($quantity) => $quantity !== null))
+        <div class="section-title">{{ __('variants.request_summary') }}</div>
         <table class="items" style="width: 65%">
             <thead>
                 <tr>
@@ -60,6 +62,10 @@
                         <td class="right">{{ $detail['quantity'] === null ? '—' : \App\Support\DisplayNumber::format((float) $detail['quantity'], 4) }}</td>
                     </tr>
                 @endforeach
+                <tr>
+                    <td colspan="3"><strong>{{ __('variants.total_order_qty') }}</strong></td>
+                    <td class="right"><strong>{{ $orderQuantities->isEmpty() ? '—' : \App\Support\DisplayNumber::format((float) $orderQuantities->sum(), 4) }}</strong></td>
+                </tr>
             </tbody>
         </table>
     @endif

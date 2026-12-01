@@ -48,7 +48,7 @@ class InventoryReportController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
-        $fromDate = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $fromDate = $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString();
         $toDate = $filters['to_date'] ?? now()->toDateString();
         if ($fromDate > $toDate) {
             throw ValidationException::withMessages(['to_date' => 'Tanggal akhir harus sama atau setelah tanggal awal.']);

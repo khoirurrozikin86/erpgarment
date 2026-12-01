@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Accounting\Queries\GeneralLedgerQuery;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -20,7 +21,7 @@ class GeneralLedgerController extends Controller
 
         $today = now();
         $toDate = $filters['to_date'] ?? $today->toDateString();
-        $fromDate = $filters['from_date'] ?? substr($toDate, 0, 7) . '-01';
+        $fromDate = $filters['from_date'] ?? Carbon::parse($toDate)->subMonthNoOverflow()->toDateString();
 
         if ($fromDate > $toDate) {
             throw ValidationException::withMessages(['to_date' => __('ui.general_ledger.invalid_date_range')]);

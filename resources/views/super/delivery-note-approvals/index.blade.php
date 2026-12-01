@@ -6,7 +6,7 @@
     <div class="card-header py-2">{{ __('ui.delivery_note_approval.title') }}</div>
     <div class="card-body">
         <div class="row g-2 align-items-end mb-3">
-            <div class="col-sm-3"><label class="form-label">{{ __('ui.common.from_date') }}</label><input type="date" id="approvalFrom" class="form-control form-control-sm" value="{{ now()->startOfMonth()->toDateString() }}"></div>
+            <div class="col-sm-3"><label class="form-label">{{ __('ui.common.from_date') }}</label><input type="date" id="approvalFrom" class="form-control form-control-sm" value="{{ now()->subMonthNoOverflow()->toDateString() }}"></div>
             <div class="col-sm-3"><label class="form-label">{{ __('ui.common.to_date') }}</label><input type="date" id="approvalTo" class="form-control form-control-sm" value="{{ now()->toDateString() }}"></div>
             <div class="col-auto"><button type="button" class="btn btn-primary btn-sm" id="showApprovals"><i data-feather="search" class="icon-sm me-1"></i>{{ __('ui.common.show_data') }}</button></div>
         </div>

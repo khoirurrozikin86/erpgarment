@@ -64,7 +64,7 @@ class SubcontractController extends Controller
     public function contractsDt(Request $request, CompanyContext $company, SubcontractTableQuery $query): JsonResponse
     {
         $filters = $request->validate(['from_date' => ['nullable', 'date'], 'to_date' => ['nullable', 'date', 'after_or_equal:from_date']]);
-        return DataTables::eloquent($query->contracts($company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+        return DataTables::eloquent($query->contracts($company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('subcontractor_name', fn (SubcontractContract $row) => $row->customer?->name ?? $row->subcontractor?->name ?? '—')
             ->addColumn('starts_label', fn (SubcontractContract $row) => $row->starts_on?->format('d-m-Y'))
             ->addColumn('ends_label', fn (SubcontractContract $row) => $row->ends_on?->format('d-m-Y'))
@@ -164,7 +164,7 @@ class SubcontractController extends Controller
         }
 
         return redirect()->route('super.subcontract.index', [
-            'from_date' => min(now()->startOfMonth()->toDateString(), $saved->starts_on->toDateString()),
+            'from_date' => min(now()->subMonthNoOverflow()->toDateString(), $saved->starts_on->toDateString()),
             'to_date' => max(now()->toDateString(), $saved->starts_on->toDateString()),
         ])->with('contract_success', __('ui.subcontract.contract_saved').' ('.$saved->contract_number.')');
     }

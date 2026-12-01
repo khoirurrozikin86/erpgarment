@@ -115,6 +115,7 @@ return [
     'material_calculation' => 'Rincian kalkulasi bahan',
     'calculation_hint' => 'Mengikuti snapshot kebutuhan MO: qty order ÷ output BOM × consumption × (1 + allowance%). Permintaan = kebutuhan dikurangi bahan yang sudah dikeluarkan. Bahan dengan SKU sama diringkas pada tabel permintaan; stok tidak dikurangi saat membuat MR.',
     'order_qty' => 'Qty order',
+    'total_order_qty' => 'Total Qty Order',
     'required' => 'Kebutuhan',
     'request_qty' => 'Qty diminta',
     'total' => 'Total',

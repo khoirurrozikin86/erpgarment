@@ -20,7 +20,7 @@ class SubcontractSemiFinishedController extends Controller
     public function dt(Request $request, CompanyContext $company, SubcontractSemiFinishedTableQuery $query): JsonResponse
     {
         $filters = $request->validate(['from_date' => ['nullable', 'date'], 'to_date' => ['nullable', 'date', 'after_or_equal:from_date']]);
-        $table = DataTables::eloquent($query->builder($company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+        $table = DataTables::eloquent($query->builder($company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('number_label', fn (SubcontractSemiFinishedItem $row) => $row->document?->number ?? '—')
             ->addColumn('date_label', fn (SubcontractSemiFinishedItem $row) => $row->document?->production_date?->format('d-m-Y') ?? '—')
             ->addColumn('description_label', fn (SubcontractSemiFinishedItem $row) => $row->document?->description ?: '—')
@@ -162,7 +162,7 @@ class SubcontractSemiFinishedController extends Controller
         $date = $document->production_date->toDateString();
 
         return redirect()->route('super.subcontract.semi-finished.index', [
-            'from_date' => min(now()->startOfMonth()->toDateString(), $date),
+            'from_date' => min(now()->subMonthNoOverflow()->toDateString(), $date),
             'to_date' => max(now()->toDateString(), $date),
         ])->with('semi_finished_success', __('ui.subcontract_semi_finished.saved'));
     }

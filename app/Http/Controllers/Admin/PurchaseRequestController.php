@@ -42,7 +42,7 @@ class PurchaseRequestController extends Controller
             }],
         ]);
 
-        return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+        return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('material_request_number', fn (PurchaseRequest $request) => $request->materialRequest?->number ?? '—')
             ->addColumn('buyer_po_number', fn (PurchaseRequest $request) => $request->materialRequest?->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('production_item', function (PurchaseRequest $request) use ($sourceSummary) {
@@ -111,7 +111,7 @@ class PurchaseRequestController extends Controller
             }],
         ]);
 
-        $fromDate = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $fromDate = $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString();
         $toDate = $filters['to_date'] ?? now()->toDateString();
 
         return Excel::download(

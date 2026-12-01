@@ -81,7 +81,7 @@ class RawMaterialOrderController extends Controller
     public function dt(Request $request, CompanyContext $company, RawMaterialOrderTableQuery $query, RawMaterialOrderGroups $groups): JsonResponse
     {
         $filters = $this->dateFilters($request);
-        return DataTables::eloquent($query->documents($company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+        return DataTables::eloquent($query->documents($company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
             ->addColumn('order_date', fn (RawMaterialOrderDocument $document) => $document->order_date?->format('Y-m-d'))
             ->addColumn('mo_number', fn (RawMaterialOrderDocument $document) => $document->production_order_number ?: 'Manual')
             ->addColumn('item_details', fn (RawMaterialOrderDocument $document) => view(
@@ -236,7 +236,7 @@ class RawMaterialOrderController extends Controller
     public function export(Request $request, CompanyContext $company)
     {
         $filters = $this->dateFilters($request);
-        return Excel::download(new RawMaterialOrdersExport($company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(), $filters['to_date'] ?? now()->toDateString()), 'raw-material-orders.xlsx');
+        return Excel::download(new RawMaterialOrdersExport($company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()), 'raw-material-orders.xlsx');
     }
 
     private function validated(Request $request): array

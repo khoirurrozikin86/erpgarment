@@ -33,7 +33,7 @@ class CuttingController extends Controller
  private function filters(Request $r):array{return $r->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d',function($a,$v,$fail)use($r){if($v&&$r->from_date&&$v<$r->from_date)$fail(__('ui.cutting.invalid_range'));}]]);}
  public function dt(Request $r,CompanyContext $company,CuttingTableQuery $query):JsonResponse
  {
-  $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->startOfMonth()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()
+  $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()
    ->addColumn('number',fn($x)=>$x->cutting_number)->addColumn('date',fn($x)=>$x->processed_at?->format('Y-m-d'))
    ->addColumn('mo',fn($x)=>$x->productionOrder?->number)->addColumn('po_buyer',fn($x)=>$x->productionOrder?->buyer_po_number?:'—')
    ->addColumn('style',fn($x)=>$x->productionOrder?->model_style?:'—')->addColumn('product_code',fn($x)=>$x->productionOrder?->stageProductCode('cutting'))
@@ -165,7 +165,7 @@ class CuttingController extends Controller
   })->values();
  }
 
- public function export(Request $r,CompanyContext $company){$f=$this->filters($r);return Excel::download(new CuttingExport($company->id(),$f['from_date'] ?? now()->startOfMonth()->toDateString(),$f['to_date'] ?? now()->toDateString()),'cutting.xlsx');}
+ public function export(Request $r,CompanyContext $company){$f=$this->filters($r);return Excel::download(new CuttingExport($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()),'cutting.xlsx');}
  public function store(Request $r,SaveCuttingAction $action):JsonResponse
  {
   if (!$r->has('lines')) {

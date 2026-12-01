@@ -43,7 +43,7 @@ class PackingController extends Controller
     private function filters(Request $r):array{return $r->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d',function($a,$v,$fail)use($r){if($v&&$r->from_date&&$v<$r->from_date)$fail(__('ui.packing.invalid_range'));}]]);}
     public function dt(Request $r,CompanyContext $company,PackingTableQuery $query):JsonResponse
     {
-        $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->startOfMonth()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()
+        $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()
             ->addColumn('number',fn($x)=>$x->packing_number)->addColumn('date',fn($x)=>$x->processed_at?->format('Y-m-d'))
             ->addColumn('mo',fn($x)=>$x->productionOrder?->number)->addColumn('planning',fn($x)=>$x->productionOrder?->no_cbd?:'—')
             ->addColumn('sewing_reception',fn($x)=>$x->productionOrder?->stageEntries->sum('good_quantity')??0)
@@ -72,7 +72,7 @@ class PackingController extends Controller
     {
         $filters = $this->filters($request);
         return DataTables::eloquent($query->builder(
-            $company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(),
+            $company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
             $filters['to_date'] ?? now()->toDateString(), 'sewing', 'packing',
         ))
             ->addColumn('color', fn (ProductionOrder $order) => $order->line_color ?: '—')
@@ -100,7 +100,7 @@ class PackingController extends Controller
 
         return DataTables::eloquent($materials->with('product.unit')->select('production_order_materials.*'))->addColumn('code',fn($x)=>$x->product?->code)->addColumn('name',fn($x)=>$x->product?->name)->addColumn('unit',fn($x)=>$x->product?->unit?->symbol?:$x->product?->unit?->name?:'—')->addColumn('actions',fn($x)=>'<button type="button" class="btn btn-sm btn-primary btn-select-packing-material" data-id="'.$x->product_id.'" data-label="'.e($x->product?->code.' — '.$x->product?->name).'" data-unit="'.e($x->product?->unit?->symbol?:$x->product?->unit?->name).'">'.e(__('ui.common.select')).'</button>')->rawColumns(['actions'])->toJson();
     }
-    public function export(Request $r,CompanyContext $company){$f=$this->filters($r);return Excel::download(new PackingExport($company->id(),$f['from_date'] ?? now()->startOfMonth()->toDateString(),$f['to_date'] ?? now()->toDateString()),'packing.xlsx');}
+    public function export(Request $r,CompanyContext $company){$f=$this->filters($r);return Excel::download(new PackingExport($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()),'packing.xlsx');}
     public function store(Request $r,SavePackingAction $action):JsonResponse{$action->create($this->validated($r),(int)$r->user()->id);return response()->json(['message'=>__('ui.packing.saved')],201);}
     public function update(Request $r,ProductionOrderStageEntry $entry,CompanyContext $company,SavePackingAction $action):JsonResponse{abort_unless($entry->stage==='packing'&&$entry->productionOrder()->where('company_id',$company->id())->exists(),404);$action->update($entry,$this->validated($r),(int)$r->user()->id);return response()->json(['message'=>__('ui.packing.updated')]);}
     public function destroy(Request $r,ProductionOrderStageEntry $entry,CompanyContext $company,SavePackingAction $action):JsonResponse{abort_unless($entry->stage==='packing'&&$entry->productionOrder()->where('company_id',$company->id())->exists(),404);$action->delete($entry,(int)$r->user()->id);return response()->json(['message'=>__('ui.packing.deleted')]);}

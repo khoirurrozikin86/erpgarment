@@ -27,7 +27,7 @@ class SewingController extends Controller
     public function dt(Request $r, CompanyContext $company, SewingTableQuery $query): JsonResponse
     {
         $f = $this->filters($r);
-        return DataTables::eloquent($query->builder($company->id(), $f['from_date'] ?? now()->startOfMonth()->toDateString(), $f['to_date'] ?? now()->toDateString()))->addIndexColumn()
+        return DataTables::eloquent($query->builder($company->id(), $f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $f['to_date'] ?? now()->toDateString()))->addIndexColumn()
             ->addColumn('number', fn ($x) => $x->sewing_number)->addColumn('cutting_reception', fn ($x) => $x->productionOrder?->stageEntries->sum('good_quantity') ?? 0)->addColumn('date', fn ($x) => $x->processed_at?->format('Y-m-d'))
             ->addColumn('mo', fn ($x) => $x->productionOrder?->number)->addColumn('po_buyer', fn ($x) => $x->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('style', fn ($x) => $x->productionOrder?->model_style ?: '—')->addColumn('product_code', fn ($x) => $x->productionOrder?->stageProductCode('sewing'))
@@ -59,7 +59,7 @@ class SewingController extends Controller
     {
         $filters = $this->filters($request);
         return DataTables::eloquent($query->builder(
-            $company->id(), $filters['from_date'] ?? now()->startOfMonth()->toDateString(),
+            $company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
             $filters['to_date'] ?? now()->toDateString(), 'cutting', 'sewing',
         ))
             ->addColumn('color', fn (ProductionOrder $order) => $order->line_color ?: '—')
@@ -106,7 +106,7 @@ class SewingController extends Controller
             ->addColumn('actions', fn ($x) => '<button type="button" class="btn btn-sm btn-primary btn-select-sewing-material" data-id="'.$x->product_id.'" data-label="'.e($x->product?->code.' — '.$x->product?->name).'" data-unit="'.e($x->product?->unit?->symbol ?: $x->product?->unit?->name).'">'.e(__('ui.common.select')).'</button>')->rawColumns(['actions'])->toJson();
     }
 
-    public function export(Request $r, CompanyContext $company) { $f = $this->filters($r); return Excel::download(new SewingExport($company->id(), $f['from_date'] ?? now()->startOfMonth()->toDateString(), $f['to_date'] ?? now()->toDateString()), 'sewing.xlsx'); }
+    public function export(Request $r, CompanyContext $company) { $f = $this->filters($r); return Excel::download(new SewingExport($company->id(), $f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $f['to_date'] ?? now()->toDateString()), 'sewing.xlsx'); }
     public function store(Request $r, SaveSewingAction $action): JsonResponse
     {
         if ($r->has('lines')) {

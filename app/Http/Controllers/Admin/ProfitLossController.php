@@ -12,7 +12,7 @@ class ProfitLossController extends Controller
 {
     public function index(Request $request, ProfitLossQuery $query): View
     {
-        $defaultFrom = now()->startOfMonth()->toDateString();
+        $defaultFrom = now()->subMonthNoOverflow()->toDateString();
         $defaultTo = now()->toDateString();
         $filters = $request->validate([
             'from_date' => ['nullable', 'date_format:Y-m-d'],

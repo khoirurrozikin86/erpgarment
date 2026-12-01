@@ -19,7 +19,7 @@
     </div>
     <div class="card-body">
         <div class="row g-2 align-items-end mb-3">
-            <div class="col-sm-4 col-md-3"><label for="semiFinishedFrom" class="form-label mb-1">{{ __('ui.common.from_date') }}</label><input type="date" id="semiFinishedFrom" class="form-control form-control-sm" value="{{ request('from_date', now()->startOfMonth()->toDateString()) }}"></div>
+            <div class="col-sm-4 col-md-3"><label for="semiFinishedFrom" class="form-label mb-1">{{ __('ui.common.from_date') }}</label><input type="date" id="semiFinishedFrom" class="form-control form-control-sm" value="{{ request('from_date', now()->subMonthNoOverflow()->toDateString()) }}"></div>
             <div class="col-sm-4 col-md-3"><label for="semiFinishedTo" class="form-label mb-1">{{ __('ui.common.to_date') }}</label><input type="date" id="semiFinishedTo" class="form-control form-control-sm" value="{{ request('to_date', now()->toDateString()) }}"></div>
             <div class="col-auto"><button id="showSemiFinished" class="btn btn-primary btn-sm"><i data-feather="search" class="icon-sm me-1"></i>{{ __('ui.common.show_data') }}</button></div>
         </div>
