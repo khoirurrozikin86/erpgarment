@@ -18,8 +18,8 @@ class RestrictCustomsReportAccess
     public const REPORTS = [
         'incoming' => 'incoming',
         'outgoing' => 'outgoing',
-        'material-mutation' => 'material_mutation',
         'wip-position' => 'wip_position',
+        'material-mutation' => 'material_mutation',
         'finished-goods-mutation' => 'finished_goods_mutation',
         'capital-goods-mutation' => 'capital_goods_mutation',
         'reject-scrap-mutation' => 'reject_scrap_mutation',

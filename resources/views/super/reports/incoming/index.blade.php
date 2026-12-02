@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.incoming_period_hint') }}</p>
     </div>
 </div>
-<style>.incoming-table {font-size:12px}.incoming-table th {background:#f8f8f8;vertical-align:middle;text-align:center}.incoming-table td,.incoming-table th {white-space:nowrap;padding:12px}.incoming-table .item-name {min-width:260px;white-space:normal}.incoming-report .card-header {font-size:16px}</style>
+<style>.incoming-table {font-size:12px}.incoming-table th {background:#f8f8f8;vertical-align:middle;text-align:center}.incoming-table td,.incoming-table th {white-space:nowrap;padding:12px}.incoming-table .item-name {min-width:224px;max-width:256px;white-space:normal;overflow-wrap:anywhere}.incoming-report .card-header {font-size:16px}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'incoming'])

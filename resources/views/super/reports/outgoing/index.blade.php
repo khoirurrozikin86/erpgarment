@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.source_approved_delivery_notes_and_equipment_issues_for_the_active_company_') }}</p>
     </div>
 </div>
-<style>.outgoing-table{font-size:12px}.outgoing-table th{background:#f8f8f8;vertical-align:middle;text-align:center}.outgoing-table td,.outgoing-table th{white-space:nowrap;padding:12px}.outgoing-table .item-name{min-width:260px;white-space:normal}</style>
+<style>.outgoing-table{font-size:12px}.outgoing-table th{background:#f8f8f8;vertical-align:middle;text-align:center}.outgoing-table td,.outgoing-table th{white-space:nowrap;padding:12px}.outgoing-table .item-name{min-width:224px;max-width:256px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'outgoing'])

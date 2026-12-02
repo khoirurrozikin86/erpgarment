@@ -1,8 +1,27 @@
+@unless ($reportKey === 'daily-production-status')
+    @push('styles')
+        <style>
+            .bc-report-numbered > thead > tr:first-child > th:first-child,
+            .bc-report-numbered > tbody > tr > td:first-child:not([colspan]) {
+                width: 1%;
+                min-width: 0;
+                padding-inline: .4rem;
+                text-align: center;
+                white-space: nowrap;
+            }
+        </style>
+    @endpush
+@endunless
+
 @push('scripts')
 <script>
 $(function () {
     const sortable = @json(array_map(fn ($column) => $column !== null, \App\Domain\Customs\Queries\BcReportDataTable::columns($reportKey)));
-    const table = $('#bc-report-table').DataTable({
+    const report = $('#bc-report-table');
+    @unless ($reportKey === 'daily-production-status')
+        report.addClass('bc-report-numbered');
+    @endunless
+    const table = report.DataTable({
         processing: true,
         serverSide: true,
         scrollX: true,

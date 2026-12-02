@@ -302,10 +302,10 @@
                         <li class="nav-item"><a href="{{ route('super.reports.outgoing.index') }}" class="nav-link {{ request()->routeIs('super.reports.outgoing.*') ? 'active' : '' }}"><i class="link-icon" data-feather="upload"></i><span class="link-title">{{ __('ui.report_menu.outgoing') }}</span></a></li>
                     @endcan
                     @can('inventory-report.view')
-                        <li class="nav-item"><a href="{{ route('super.reports.material-mutation.index') }}" class="nav-link {{ request()->routeIs('super.reports.material-mutation.*') ? 'active' : '' }}"><i class="link-icon" data-feather="repeat"></i><span class="link-title">{{ __('ui.report_menu.material_mutation') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.reports.wip-position.index') }}" class="nav-link {{ request()->routeIs('super.reports.wip-position.*') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.report_menu.wip_position') }}</span></a></li>
                     @endcan
                     @can('inventory-report.view')
-                        <li class="nav-item"><a href="{{ route('super.reports.wip-position.index') }}" class="nav-link {{ request()->routeIs('super.reports.wip-position.*') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.report_menu.wip_position') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.reports.material-mutation.index') }}" class="nav-link {{ request()->routeIs('super.reports.material-mutation.*') ? 'active' : '' }}"><i class="link-icon" data-feather="repeat"></i><span class="link-title">{{ __('ui.report_menu.material_mutation') }}</span></a></li>
                     @endcan
                     @can('inventory-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.finished-goods-mutation.index') }}" class="nav-link {{ request()->routeIs('super.reports.finished-goods-mutation.*') ? 'active' : '' }}"><i class="link-icon" data-feather="box"></i><span class="link-title">{{ __('ui.report_menu.finished_goods_mutation') }}</span></a></li>

@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.machines_equipment_use_receipt_and_issue_document_dates_for_the_active_comp') }}</p>
     </div>
 </div>
-<style>.mutation-table{font-size:12px}.mutation-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.mutation-table td{white-space:nowrap;padding:12px}.mutation-table .item-name{min-width:360px;white-space:normal}</style>
+<style>.mutation-table{font-size:12px}.mutation-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.mutation-table td{white-space:nowrap;padding:12px}.mutation-table .item-name{min-width:240px;max-width:280px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'capital-goods-mutation'])

@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.quantities_show_positions_through_the_end_date_including_earlier_balances_r') }}</p>
     </div>
 </div>
-<style>.wip-table{font-size:12px}.wip-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.wip-table td{white-space:nowrap;padding:12px}.wip-table .item-name{min-width:360px;white-space:normal}</style>
+<style>.wip-table{font-size:12px}.wip-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.wip-table td{white-space:nowrap;padding:12px}.wip-table .item-name{min-width:240px;max-width:280px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'wip-position'])

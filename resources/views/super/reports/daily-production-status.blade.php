@@ -38,7 +38,7 @@
         </table></div>
     </div>
 </div>
-<style>.daily-production-table{font-size:12px}.daily-production-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.daily-production-table td{white-space:nowrap;padding:12px}.daily-production-table .item-name{min-width:360px;white-space:normal}</style>
+<style>.daily-production-table{font-size:12px}.daily-production-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.daily-production-table td{white-space:nowrap;padding:12px}.daily-production-table .item-name{min-width:240px;max-width:280px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'daily-production-status'])

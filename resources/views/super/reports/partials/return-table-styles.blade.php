@@ -16,7 +16,8 @@
     }
 
     .return-report-table .item-name {
-        min-width: 12rem;
+        min-width: 11rem;
+        max-width: 14rem;
         white-space: normal;
         overflow-wrap: anywhere;
     }

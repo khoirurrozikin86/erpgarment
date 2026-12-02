@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.source_packing_transactions_for_the_active_company_using_process_dates_rece') }}</p>
     </div>
 </div>
-<style>.production-result-table{font-size:12px}.production-result-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.production-result-table td{white-space:nowrap;padding:12px}.production-result-table .item-name{min-width:360px;white-space:normal}</style>
+<style>.production-result-table{font-size:12px}.production-result-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.production-result-table td{white-space:nowrap;padding:12px}.production-result-table .item-name{min-width:240px;max-width:280px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'production-result'])

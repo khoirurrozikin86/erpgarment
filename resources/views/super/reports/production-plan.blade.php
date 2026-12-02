@@ -23,7 +23,7 @@
         <p class="small text-muted mt-3 mb-0">{{ __('bc_reports.the_period_uses_the_po_date_on_mos_for_the_active_company_reject_is_the_tot') }}</p>
     </div>
 </div>
-<style>.production-plan-table{font-size:12px}.production-plan-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.production-plan-table td{white-space:nowrap;padding:12px}.production-plan-table .item-name{min-width:360px;white-space:normal}</style>
+<style>.production-plan-table{font-size:12px}.production-plan-table th{background:#f8f8f8;vertical-align:middle;text-align:center;min-width:105px;white-space:normal}.production-plan-table td{white-space:nowrap;padding:12px}.production-plan-table .item-name{min-width:240px;max-width:280px;white-space:normal;overflow-wrap:anywhere}</style>
 @endsection
 
 @include('super.reports.partials.datatable', ['reportKey' => 'production-plan'])
