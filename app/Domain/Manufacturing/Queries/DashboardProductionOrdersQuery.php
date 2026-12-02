@@ -41,8 +41,14 @@ class DashboardProductionOrdersQuery
         $counts = DB::query()->fromSub(clone $orders, 'orders')->select('progress_status')
             ->selectRaw('COUNT(*) AS total')->groupBy('progress_status')->pluck('total', 'progress_status');
         $recent = (clone $orders)->orderByDesc('latest_id')->limit(10)->get();
-        $details = ProductionOrder::with('buyer:id,name')->whereKey($recent->pluck('id')->all())->get()->keyBy('id');
-        $recent->each(fn ($order) => $order->setRelation('buyer', $details->get($order->id)?->buyer));
+        $details = ProductionOrder::with(['buyer:id,name', 'outputProduct.primaryImage'])
+            ->whereKey($recent->pluck('id')->all())->get()->keyBy('id');
+        $recent->each(function (ProductionOrder $order) use ($details) {
+            $detail = $details->get($order->id);
+            $order->setRelation('buyer', $detail?->buyer);
+            $order->setRelation('outputProduct', $detail?->outputProduct);
+            $order->image_path = $detail?->image_path;
+        });
 
         return ['counts' => $counts, 'recent' => $recent];
     }

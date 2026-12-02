@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseOrder extends Model
 {
+    protected $hidden = ['approval_signature'];
+
     protected $fillable = [
         'number', 'purchase_request_id', 'supplier_id', 'created_by', 'order_date', 'company_id', 'request_id',
         'expected_delivery_at', 'payment_terms', 'notes', 'total_amount', 'status', 'issued_at',
@@ -21,6 +23,7 @@ class PurchaseOrder extends Model
             'order_date' => 'date',
             'expected_delivery_at' => 'date',
             'issued_at' => 'datetime',
+            'approved_at' => 'datetime',
             'total_amount' => 'decimal:2',
         ];
     }

@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PurchaseRequest extends Model
 {
+    protected $hidden = ['approval_signature'];
+
     protected $fillable = [
         'document_date',
         'number', 'material_request_id', 'supplier_id', 'requested_by', 'total_amount',

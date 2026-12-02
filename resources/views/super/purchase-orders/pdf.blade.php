@@ -67,6 +67,20 @@
     @endif
 
     <table class="signatures">
+        @if ($purchaseOrder->approver_name)
+            <tr>
+                <td colspan="2">
+                    {{ __('ppic.approved_by') }}
+                    <div class="sign-line">
+                        @if ($purchaseOrder->approval_signature)
+                            <img src="{{ $purchaseOrder->approval_signature }}" alt="" style="max-width:140px;max-height:42px">
+                        @endif
+                    </div>
+                    <strong>{{ $purchaseOrder->approver_name }}</strong>
+                    <div>{{ $purchaseOrder->approved_at?->format('d/m/Y H:i') }}</div>
+                </td>
+            </tr>
+        @endif
         <tr><td>{{ __('ui.common.supplier') }}<div class="sign-line"></div>{{ $purchaseOrder->supplier?->name ?? '—' }}</td><td>{{ __('ui.common.prepared_by') }}<div class="sign-line"></div>{{ $purchaseOrder->creator?->name ?? '—' }}</td></tr>
     </table>
     <div class="footer">PO {{ $purchaseOrder->number }} · Dicetak pada {{ now()->format('d/m/Y H:i') }}.</div>

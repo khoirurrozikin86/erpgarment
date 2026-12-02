@@ -24,7 +24,7 @@ class PurchaseRequestService
     {
         return ($this->review)(
             $request,
-            new PurchaseRequestReviewData($reviewerId, $status, $note),
+            new PurchaseRequestReviewData($reviewerId, $status, $note, requireSignature: true),
         );
     }
 }

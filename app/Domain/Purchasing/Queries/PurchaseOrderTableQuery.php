@@ -31,7 +31,7 @@ class PurchaseOrderTableQuery
             ])
             ->select([
                 'id', 'number', 'purchase_request_id', 'supplier_id', 'created_by', 'order_date',
-                'expected_delivery_at', 'total_amount', 'status', 'issued_at', 'created_at', 'updated_at',
+                'expected_delivery_at', 'total_amount', 'status', 'approval_status', 'issued_at', 'created_at', 'updated_at',
             ])
             ->withCount('items')
             ->orderByDesc('created_at');

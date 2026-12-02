@@ -35,7 +35,7 @@
     <table class="meta">
         <tr><td class="label">{{ __('ppic.mr_reference') }}</td><td>{{ $purchaseRequest->materialRequest?->number ?? '—' }}</td><td class="label">{{ __('ui.common.request_date') }}</td><td>{{ ($purchaseRequest->document_date ?? $purchaseRequest->created_at)?->format('d/m/Y') ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.common.supplier') }}</td><td>{{ $purchaseRequest->supplier?->name ?? 'Supplier dihapus' }}</td><td class="label">{{ __('ui.common.requester') }}</td><td>{{ $purchaseRequest->requester?->name ?? __('ui.workflow.deleted_user') }}</td></tr>
-        <tr><td class="label">{{ __('ui.common.status') }}</td><td>{{ ['pending' => __('ui.workflow.approval_pending'), 'approved' => __('ui.workflow.approval_approved'), 'rejected' => __('ui.workflow.approval_rejected')][$purchaseRequest->status] ?? $purchaseRequest->status }}</td><td class="label">{{ __('ui.common.reviewed_by') }}</td><td>{{ $purchaseRequest->reviewer?->name ?? '—' }}</td></tr>
+        <tr><td class="label">{{ __('ui.common.status') }}</td><td>{{ ['pending' => __('ui.workflow.approval_pending'), 'approved' => __('ui.workflow.approval_approved'), 'rejected' => __('ui.workflow.approval_rejected')][$purchaseRequest->status] ?? $purchaseRequest->status }}</td><td class="label">{{ __('ui.common.reviewed_by') }}</td><td>{{ $purchaseRequest->reviewer_name ?? $purchaseRequest->reviewer?->name ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.common.review_time') }}</td><td>{{ $purchaseRequest->reviewed_at?->format('d/m/Y H:i') ?? '—' }}</td><td class="label">{{ __('ppic.review_note') }}</td><td>{{ $purchaseRequest->review_note ?: '—' }}</td></tr>
     </table>
 
@@ -80,7 +80,21 @@
     @endif
 
     <table class="signatures">
-        <tr><td>{{ __('ppic.submitted_by') }}<div class="sign-line"></div>{{ $purchaseRequest->requester?->name ?? '—' }}</td><td>{{ __('ppic.approved_by') }}<div class="sign-line"></div>{{ $purchaseRequest->reviewer?->name ?? ' ' }}</td></tr>
+        <tr>
+            <td>{{ __('ppic.submitted_by') }}<div class="sign-line"></div>{{ $purchaseRequest->requester?->name ?? '—' }}</td>
+            <td>
+                {{ __('ppic.approved_by') }}
+                <div class="sign-line">
+                    @if ($purchaseRequest->status === 'approved' && $purchaseRequest->approval_signature)
+                        <img src="{{ $purchaseRequest->approval_signature }}" alt="" style="max-width:140px;max-height:42px">
+                    @endif
+                </div>
+                @if ($purchaseRequest->status === 'approved')
+                    <strong>{{ $purchaseRequest->reviewer_name ?? $purchaseRequest->reviewer?->name ?? '—' }}</strong>
+                    <div>{{ $purchaseRequest->reviewed_at?->format('d/m/Y H:i') }}</div>
+                @endif
+            </td>
+        </tr>
     </table>
     <div class="footer">Dicetak pada {{ now()->format('d/m/Y H:i') }}. Nilai adalah estimasi berdasarkan harga yang dimasukkan pada Purchase Request.</div>
 </body>

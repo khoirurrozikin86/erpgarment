@@ -19,6 +19,10 @@ class IssuePurchaseOrderAction
                 throw ValidationException::withMessages(['status' => __('ppic.po_draft_required')]);
             }
 
+            if ($order->purchase_request_id && $order->approval_status !== 'approved') {
+                throw ValidationException::withMessages(['status' => __('purchasing_approval.approval_required')]);
+            }
+
             $oldValues = $order->toArray();
             $order->update(['status' => 'issued', 'issued_at' => now()]);
             $order->refresh();

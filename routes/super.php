@@ -565,8 +565,8 @@ Route::middleware(['auth'])
             Route::middleware('permission:purchase-requests.view')->get('/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->name('show');
             Route::middleware('permission:purchase-requests.view')->get('/{purchaseRequest}/pdf', [PurchaseRequestController::class, 'pdf'])->name('pdf');
             Route::middleware('permission:purchase-requests.view')->get('/{purchaseRequest}/pdf/download', [PurchaseRequestController::class, 'downloadPdf'])->name('pdf.download');
-            Route::middleware('permission:purchase-requests.approve')->put('/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->name('approve');
-            Route::middleware('permission:purchase-requests.approve')->put('/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('reject');
+            Route::middleware(['role:manager_indonesia', 'permission:purchase-requests.approve'])->put('/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->name('approve');
+            Route::middleware(['role:manager_indonesia', 'permission:purchase-requests.approve'])->put('/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('reject');
         });
 
         Route::prefix('purchase-order-check')->name('purchase-order-check.')->middleware('permission:purchase-orders.view')->group(function () {
@@ -587,6 +587,8 @@ Route::middleware(['auth'])
             Route::middleware('permission:purchase-orders.view')->get('/{purchaseOrder}/pdf', [PurchaseOrderController::class, 'pdf'])->name('pdf');
             Route::middleware('permission:purchase-orders.view')->get('/{purchaseOrder}/pdf/download', [PurchaseOrderController::class, 'downloadPdf'])->name('pdf.download');
             Route::middleware('permission:purchase-orders.view')->get('/{purchaseOrder}/emails', [PurchaseOrderController::class, 'emailHistory'])->name('emails');
+            Route::middleware('permission:purchase-orders.create')->put('/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submitApproval'])->name('submit');
+            Route::middleware(['role:manager_china', 'permission:purchase-orders.approve'])->put('/{purchaseOrder}/review', [PurchaseOrderController::class, 'reviewApproval'])->name('review');
             Route::middleware('permission:purchase-orders.issue')->put('/{purchaseOrder}/issue', [PurchaseOrderController::class, 'issue'])->name('issue');
             Route::middleware('permission:purchase-orders.email')->post('/{purchaseOrder}/email', [PurchaseOrderController::class, 'email'])->name('email');
         });

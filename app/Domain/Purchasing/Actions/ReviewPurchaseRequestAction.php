@@ -5,6 +5,7 @@ namespace App\Domain\Purchasing\Actions;
 use App\Domain\Audit\Services\AuditLogService;
 use App\Domain\Purchasing\DTOs\PurchaseRequestReviewData;
 use App\Models\PurchaseRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,13 +27,20 @@ class ReviewPurchaseRequestAction
                 throw ValidationException::withMessages(['reviewer' => __('ppic.pr_own_review')]);
             }
 
+            $reviewer = User::findOrFail($data->reviewerId);
+            if ($data->status === 'approved' && $data->requireSignature && ! $reviewer->signature_image) {
+                throw ValidationException::withMessages(['signature' => __('purchasing_approval.signature_required')]);
+            }
+
             $oldValues = $request->toArray();
-            $request->update([
+            $request->forceFill([
                 'status' => $data->status,
                 'reviewed_by' => $data->reviewerId,
                 'reviewed_at' => now(),
                 'review_note' => $data->note,
-            ]);
+                'reviewer_name' => $reviewer->name,
+                'approval_signature' => $data->status === 'approved' ? $reviewer->signature_image : null,
+            ])->save();
             $request->refresh();
             ($this->syncPurchaseStatus)($request->materialRequest()->firstOrFail());
 

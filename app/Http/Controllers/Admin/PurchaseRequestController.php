@@ -88,7 +88,7 @@ class PurchaseRequestController extends Controller
                     . '<button type="button" class="btn btn-link btn-sm p-0 text-secondary btn-view-purchase-request" data-url="' . e(route('super.purchase-requests.show', $request)) . '" title="' . e(__('ui.workflow.view_detail')) . '" aria-label="' . e(__('ui.workflow.view_detail')) . '"><i data-feather="eye" class="icon-sm"></i></button>';
                 $buttons .= '<a class="btn btn-link btn-sm p-0 text-primary" href="' . e(route('super.purchase-requests.pdf', $request)) . '" target="_blank" rel="noopener" title="' . e(__('ui.workflow.view_pdf')) . '" aria-label="' . e(__('ui.workflow.view_pdf')) . '"><i data-feather="file-text" class="icon-sm"></i></a>';
                 $buttons .= '<a class="btn btn-link btn-sm p-0 text-secondary" href="' . e(route('super.purchase-requests.pdf.download', $request)) . '" title="' . e(__('ui.workflow.download_pdf')) . '" aria-label="' . e(__('ui.workflow.download_pdf')) . '"><i data-feather="download" class="icon-sm"></i></a>';
-                if ($request->status === 'pending' && auth()->user()->can('purchase-requests.approve')) {
+                if ($request->status === 'pending' && auth()->user()->hasRole('manager_indonesia') && auth()->user()->can('purchase-requests.approve')) {
                     $buttons .= '<button type="button" class="btn btn-link btn-sm p-0 text-success btn-review-purchase-request" data-status="approved" data-url="' . e(route('super.purchase-requests.approve', $request)) . '" title="' . e(__('ui.workflow.approve')) . '" aria-label="' . e(__('ui.workflow.approve')) . '"><i data-feather="check" class="icon-sm"></i></button>';
                     $buttons .= '<button type="button" class="btn btn-link btn-sm p-0 text-danger btn-review-purchase-request" data-status="rejected" data-url="' . e(route('super.purchase-requests.reject', $request)) . '" title="' . e(__('ui.workflow.reject')) . '" aria-label="' . e(__('ui.workflow.reject')) . '"><i data-feather="x" class="icon-sm"></i></button>';
                 }
@@ -208,7 +208,7 @@ class PurchaseRequestController extends Controller
             'total_amount' => (float) $purchaseRequest->total_amount,
             'notes' => $purchaseRequest->notes ?: '—',
             'status' => $purchaseRequest->status,
-            'reviewer' => $purchaseRequest->reviewer?->name ?? '—',
+            'reviewer' => $purchaseRequest->reviewer_name ?? $purchaseRequest->reviewer?->name ?? '—',
             'reviewed_at' => $purchaseRequest->reviewed_at?->format('d/m/Y H:i') ?? '—',
             'review_note' => $purchaseRequest->review_note ?: '—',
             'production_details' => app(ProductionSourceSummary::class)->lines($purchaseRequest->materialRequest)->map(fn ($line) => [

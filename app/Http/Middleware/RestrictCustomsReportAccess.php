@@ -32,6 +32,10 @@ class RestrictCustomsReportAccess
             return $next($request);
         }
 
+        if ($request->routeIs('profile.edit', 'profile.signature')) {
+            return $next($request);
+        }
+
         abort_unless($request->isMethodSafe(), 403);
 
         if ($request->is('/') || $request->routeIs('login', 'super.dashboard', 'super.dashboard.redirect')) {

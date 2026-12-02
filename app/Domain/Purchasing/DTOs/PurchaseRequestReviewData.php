@@ -8,5 +8,6 @@ class PurchaseRequestReviewData
         public int $reviewerId,
         public string $status,
         public ?string $note,
+        public bool $requireSignature = false,
     ) {}
 }

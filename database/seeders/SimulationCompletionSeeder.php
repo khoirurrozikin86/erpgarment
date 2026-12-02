@@ -48,7 +48,10 @@ class SimulationCompletionSeeder extends Seeder
                     $po = app(Purchasing\CreatePurchaseOrderAction::class)(PurchasingData\PurchaseOrderData::fromArray([
                         'purchase_request_id' => $pr->id, 'notes' => 'SIM3-'.$scenario,
                     ]), $actor->id);
-                    if ($scenario === 'issued_po') app(Purchasing\IssuePurchaseOrderAction::class)($po);
+                    if ($scenario === 'issued_po') {
+                        $po->forceFill(['approval_status' => 'approved', 'approval_note' => 'SIM — PO contoh tanpa tanda tangan pengguna'])->save();
+                        app(Purchasing\IssuePurchaseOrderAction::class)($po);
+                    }
                 }
                 $this->pendingProduction($company->id, $actor->id);
                 $this->finishedGoodsReturns($company->id, $actor->id);

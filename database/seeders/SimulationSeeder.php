@@ -236,6 +236,7 @@ class SimulationSeeder extends Seeder
         $po = app(Purchasing\CreatePurchaseOrderAction::class)(PurchaseData\PurchaseOrderData::fromArray([
             'purchase_request_id' => $pr->id, 'notes' => 'SIM-PO', 'payment_terms' => 'SIM-30 hari',
         ]), $this->operator);
+        $po->forceFill(['approval_status' => 'approved', 'approval_note' => 'SIM — PO contoh tanpa tanda tangan pengguna'])->save();
         app(Purchasing\IssuePurchaseOrderAction::class)($po);
         $receipt = app(Purchasing\CreateGoodsReceiptAction::class)(PurchaseData\GoodsReceiptData::fromArray([
             'purchase_order_id' => $po->id, 'received_at' => $this->date, 'notes' => 'SIM-GRN disetujui', 'currency' => 'IDR',

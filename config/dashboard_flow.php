@@ -8,11 +8,6 @@ return [
   ['route'=>'super.purchase-orders.index','permission'=>'purchase-orders.view','label'=>'ui.nav.purchase_orders'],
  ],
  'inbound' => [
-  ['route'=>'super.bc-in.bc23.index','permission'=>'bc23.view','label'=>'BC 2.3'],
-  ['route'=>'super.bc-in.bc262.index','permission'=>'bc262.view','label'=>'BC 2.6.2'],
-  ['route'=>'super.bc-in.bc27.index','permission'=>'bc27.view','label'=>'bc27.menu'],
-  ['route'=>'super.bc-in.bc40.index','permission'=>'bc40.view','label'=>'bc40.menu'],
-  ['route'=>'super.bc-in.bc20.index','permission'=>'bc20.view','label'=>'bc20.menu'],
   ['route'=>'super.goods-receipts.index','permission'=>'goods-receipts.view','label'=>'ui.nav.goods_receipts'],
  ],
  'warehouse' => [
@@ -39,11 +34,6 @@ return [
  'outbound' => [
   ['route'=>'super.goods-sent-notes.index','permission'=>'goods-sent-notes.view','label'=>'ui.gsn.title'],
   ['route'=>'super.delivery-note-approvals.index','permission'=>'goods-sent-approvals.view','label'=>'ui.delivery_note_approval.title'],
-  ['route'=>'super.bc-out.bc30.index','permission'=>'bc30.view','label'=>'BC 3.0'],
-  ['route'=>'super.bc-out.bc261.index','permission'=>'bc261.view','label'=>'BC 2.6.1 Out'],
-  ['route'=>'super.bc-out.bc27out.index','permission'=>'bc27out.view','label'=>'BC 2.7 Out'],
-  ['route'=>'super.bc-out.bc41.index','permission'=>'bc41.view','label'=>'BC 4.1 Out'],
-  ['route'=>'super.bc-out.bc25.index','permission'=>'bc25.view','label'=>'BC 2.5 Out'],
  ],
  'machines' => [
   ['route'=>'super.equipment-receipts.index','permission'=>'equipment-receipts.view','label'=>'ui.machine_receipt.title'],
@@ -59,21 +49,5 @@ return [
   ['route'=>'super.purchase-returns.index','permission'=>'purchase-returns.view','label'=>'ui.nav.purchase_returns'],
   ['route'=>'super.return-to-warehouse.index','permission'=>'return-to-warehouse.view','label'=>'ui.production_return.return_title'],
   ['route'=>'super.warehouse-production-receipts.index','permission'=>'warehouse-production-receipts.view','label'=>'ui.production_return.receipt_title'],
- ],
- 'reports' => [
-  ['route'=>'super.reports.incoming.index','permission'=>'purchase-report.view','label'=>'ui.report_menu.incoming'],
-  ['route'=>'super.reports.outgoing.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.outgoing'],
-  ['route'=>'super.reports.material-mutation.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.material_mutation'],
-  ['route'=>'super.reports.wip-position.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.wip_position'],
-  ['route'=>'super.reports.finished-goods-mutation.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.finished_goods_mutation'],
-  ['route'=>'super.reports.capital-goods-mutation.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.capital_goods_mutation'],
-  ['route'=>'super.reports.reject-scrap-mutation.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.reject_scrap_mutation'],
-  ['route'=>'super.reports.production-plan.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.production_plan'],
-  ['route'=>'super.reports.daily-production-status.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.daily_production_status'],
-  ['route'=>'super.reports.production-result.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.production_result'],
-  ['route'=>'super.reports.supplier-return.index','permission'=>'purchase-report.view','label'=>'ui.report_menu.supplier_return'],
-  ['route'=>'super.reports.warehouse-return.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.warehouse_return'],
-  ['route'=>'super.reports.finished-goods-return.index','permission'=>'inventory-report.view','label'=>'ui.report_menu.finished_goods_return'],
-  ['route'=>'super.audit-logs.index','permission'=>'audit-logs.view','label'=>'ui.nav.audit_logs'],
  ],
 ];

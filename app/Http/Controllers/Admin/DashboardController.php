@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Manufacturing\Queries\DashboardProductionOrdersQuery;
-use App\Models\{CustomsDocument,GoodsSentNote,Product,MaterialRequest,PurchaseRequest,PurchaseOrder};
+use App\Models\{GoodsSentNote,Product,MaterialRequest,PurchaseRequest,PurchaseOrder};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -27,14 +27,7 @@ class DashboardController extends Controller
             if($visible)$flow[$group]=$visible;
         }
         $queues=[];
-        $period=fn($q,$field)=>$q->whereDate($field,'>=',$filters['from_date'])->whereDate($field,'<=',$filters['to_date']);
         $scoped=fn($q)=>$q->where('company_id',$companyId??0);
-        $bc=[];
-        foreach(['in'=>['bc23'=>'BC 2.3','bc262'=>'BC 2.6.2','bc27'=>'BC 2.7','bc40'=>'BC 4.0','bc20'=>'BC 2.0'],'out'=>['bc30'=>'BC 3.0','bc261'=>'BC 2.6.1','bc27out'=>'BC 2.7 OUT','bc41'=>'BC 4.1','bc25'=>'BC 2.5']] as $direction=>$types){
-            foreach($types as $key=>$type){if(!$user->can($key.'.view'))continue;
-                $bc[$direction][]=['label'=>$type,'count'=>$period($scoped(CustomsDocument::query())->where('document_type',$type),'document_date')->count(),'route'=>'super.bc-'.$direction.'.'.$key.'.index'];
-            }
-        }
         foreach([['material-requests.view',MaterialRequest::class,'mr','super.material-requests.index'],['purchase-requests.view',PurchaseRequest::class,'pr','super.purchase-requests.index'],['purchase-orders.view',PurchaseOrder::class,'po','super.purchase-orders.index']] as [$permission,$model,$key,$route]){
             if($user->can($permission))$queues[]=['key'=>$key,'count'=>$model::whereIn('status',$key==='po'?['draft','issued','partially_received']:['pending'])->count(),'route'=>$route,'shared'=>true];
         }
@@ -45,7 +38,7 @@ class DashboardController extends Controller
             ? $productionOrders->forPeriod($companyId, $filters)
             : null;
 
-        return view('super.dashboard', compact('filters', 'flow', 'queues', 'bc', 'master', 'productionMonitoring') + [
+        return view('super.dashboard', compact('filters', 'flow', 'queues', 'master', 'productionMonitoring') + [
             'activeCompany' => $company->has() ? $company->get()->name : null,
         ]);
     }

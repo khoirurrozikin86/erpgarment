@@ -8,6 +8,7 @@ use App\Domain\Purchasing\Services\PurchaseOrderService;
 use App\Domain\Purchasing\Services\ProductionSourceSummary;
 use App\Exports\PurchaseOrdersExport;
 use App\Http\Controllers\Controller;
+use App\Domain\Purchasing\Actions\ReviewPurchaseOrderAction;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Support\PrintableDocumentPdf;
@@ -102,14 +103,24 @@ class PurchaseOrderController extends Controller
 
                 return '<div class="d-flex flex-wrap gap-1" style="max-width:24rem;max-height:4.25rem;overflow:auto">' . $items . '</div>';
             })
-            ->addColumn('status_label', fn (PurchaseOrder $order) => view('super.purchase-orders.partials.status', ['status' => $order->status])->render())
+            ->addColumn('status_label', fn (PurchaseOrder $order) => view('super.purchase-orders.partials.status', ['status' => $order->status, 'approvalStatus' => $order->approval_status])->render())
             ->addColumn('actions', function (PurchaseOrder $order) {
                 $buttons = '<div class="d-inline-flex align-items-center justify-content-end gap-2 text-nowrap">'
                     . '<button type="button" class="btn btn-link btn-sm p-0 text-secondary btn-view-purchase-order" data-url="' . e(route('super.purchase-orders.show', $order)) . '" title="' . e(__('ui.workflow.view_detail')) . '" aria-label="' . e(__('ui.workflow.view_detail')) . '"><i data-feather="eye" class="icon-sm"></i></button>';
                 $buttons .= '<button type="button" class="btn btn-link btn-sm p-0 text-secondary btn-email-history" data-url="' . e(route('super.purchase-orders.emails', $order)) . '" title="' . e(__('ui.workflow.po_email_history')) . '" aria-label="' . e(__('ui.workflow.po_email_history')) . '"><i data-feather="clock" class="icon-sm"></i></button>';
                 $buttons .= '<a class="btn btn-link btn-sm p-0 text-primary" href="' . e(route('super.purchase-orders.pdf', $order)) . '" target="_blank" rel="noopener" title="' . e(__('ui.workflow.view_pdf')) . '" aria-label="' . e(__('ui.workflow.view_pdf')) . '"><i data-feather="file-text" class="icon-sm"></i></a>';
                 $buttons .= '<a class="btn btn-link btn-sm p-0 text-secondary" href="' . e(route('super.purchase-orders.pdf.download', $order)) . '" title="' . e(__('ui.workflow.download_pdf')) . '" aria-label="' . e(__('ui.workflow.download_pdf')) . '"><i data-feather="download" class="icon-sm"></i></a>';
-                if ($order->status === 'draft' && auth()->user()->can('purchase-orders.issue')) {
+                $user = auth()->user();
+                if ($order->purchase_request_id && $order->status === 'draft' && in_array($order->approval_status, ['draft', 'rejected'], true) && $user->can('purchase-orders.create')) {
+                    $buttons .= $this->approvalButton('submit', route('super.purchase-orders.submit', $order), 'corner-up-right', 'text-primary');
+                }
+                if ($order->purchase_request_id && $order->status === 'draft' && $order->approval_status === 'pending' && $user->hasRole('manager_china')
+                    && $user->can('purchase-orders.approve') && (int) $order->created_by !== (int) $user->id) {
+                    $reviewUrl = route('super.purchase-orders.review', $order);
+                    $buttons .= $this->approvalButton('approve', $reviewUrl, 'check', 'text-success');
+                    $buttons .= $this->approvalButton('reject', $reviewUrl, 'x', 'text-danger');
+                }
+                if ($order->status === 'draft' && (! $order->purchase_request_id || $order->approval_status === 'approved') && $user->can('purchase-orders.issue')) {
                     $buttons .= '<button type="button" class="btn btn-link btn-sm p-0 text-success btn-issue-purchase-order" data-url="' . e(route('super.purchase-orders.issue', $order)) . '" title="' . e(__('ui.workflow.issue_po')) . '" aria-label="' . e(__('ui.workflow.issue_po')) . '"><i data-feather="send" class="icon-sm"></i></button>';
                 }
                 if (in_array($order->status, ['issued', 'partially_received', 'received'], true) && auth()->user()->can('purchase-orders.email')) {
@@ -193,6 +204,10 @@ class PurchaseOrderController extends Controller
             'expected_delivery_at' => $order->expected_delivery_at?->format('d/m/Y') ?? '—',
             'issued_at' => $order->issued_at?->format('d/m/Y H:i') ?? '—',
             'status' => $order->status,
+            'approval_status' => __('purchasing_approval.status_'.$order->approval_status),
+            'approver' => $order->approver_name,
+            'approved_at' => $order->approved_at?->format('d/m/Y H:i'),
+            'approval_note' => $order->approval_note,
             'payment_terms' => $order->payment_terms ?: '—',
             'notes' => $order->notes ?: '—',
             'total_amount' => (float) $order->total_amount,
@@ -214,6 +229,32 @@ class PurchaseOrderController extends Controller
                 'line_total' => (float) $item->line_total,
             ]),
         ]);
+    }
+
+    private function approvalButton(string $action, string $url, string $icon, string $class): string
+    {
+        $label = e(__('purchasing_approval.actions.'.$action));
+
+        return '<button type="button" class="btn btn-link btn-sm p-0 js-po-approval '.$class.'" data-action="'.$action
+            .'" data-url="'.e($url).'" title="'.$label.'" aria-label="'.$label.'"><i data-feather="'.$icon.'" class="icon-sm"></i></button>';
+    }
+
+    public function submitApproval(Request $request, PurchaseOrder $purchaseOrder, ReviewPurchaseOrderAction $review): JsonResponse
+    {
+        $review($purchaseOrder, $request->user(), 'pending');
+
+        return response()->json(['message' => __('purchasing_approval.status_pending')]);
+    }
+
+    public function reviewApproval(Request $request, PurchaseOrder $purchaseOrder, ReviewPurchaseOrderAction $review): JsonResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'note' => ['required_if:decision,rejected', 'nullable', 'string', 'max:2000'],
+        ]);
+        $review($purchaseOrder, $request->user(), $data['decision'], $data['note'] ?? null);
+
+        return response()->json(['message' => __('purchasing_approval.status_'.$data['decision'])]);
     }
 
     public function issue(PurchaseOrder $purchaseOrder, PurchaseOrderService $service): JsonResponse

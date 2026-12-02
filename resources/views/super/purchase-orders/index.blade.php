@@ -121,6 +121,9 @@
                         <dt class="col-sm-3">{{ __('ui.common.po_date') }}</dt><dd class="col-sm-9">${safe(order.order_date)}</dd>
                         <dt class="col-sm-3">{{ __('ui.common.expected_arrival') }}</dt><dd class="col-sm-9">${safe(order.expected_delivery_at)}</dd>
                         <dt class="col-sm-3">{{ __('ui.common.status') }}</dt><dd class="col-sm-9">${status}</dd>
+                        <dt class="col-sm-3">{{ __('purchasing_approval.approval') }}</dt><dd class="col-sm-9">${safe(order.approval_status)}</dd>
+                        <dt class="col-sm-3">{{ __('ppic.approved_by') }}</dt><dd class="col-sm-9">${safe(order.approver || '—')} ${order.approved_at ? '(' + safe(order.approved_at) + ')' : ''}</dd>
+                        ${order.approval_note ? `<dt class="col-sm-3">{{ __('purchasing_approval.review_note') }}</dt><dd class="col-sm-9 text-break">${safe(order.approval_note)}</dd>` : ''}
                         <dt class="col-sm-3">{{ __('ui.common.issued') }}</dt><dd class="col-sm-9">${safe(order.issued_at)}</dd>
                         <dt class="col-sm-3">{{ __('ui.common.payment_terms') }}</dt><dd class="col-sm-9">${safe(order.payment_terms)}</dd>
                         <dt class="col-sm-3">{{ __('ui.common.notes') }}</dt><dd class="col-sm-9 text-break">${safe(order.notes)}</dd></dl>
@@ -144,6 +147,40 @@
                     $('#purchaseOrderEmailHistoryRows').html(rows);
                 }).fail(() => {
                     $('#purchaseOrderEmailHistoryRows').html('<tr><td colspan="4" class="text-center text-danger">{{ __('ui.common.history_failed') }}</td></tr>');
+                });
+            });
+
+            $(document).on('click', '.js-po-approval', function() {
+                const button = $(this);
+                const action = button.data('action');
+                const labels = @json(trans('purchasing_approval.actions'));
+                Swal.fire({
+                    icon: 'question',
+                    title: labels[action],
+                    input: action === 'reject' ? 'textarea' : undefined,
+                    inputLabel: @json(__('ui.common.notes')),
+                    inputAttributes: { maxlength: 2000 },
+                    inputValidator: value => action === 'reject' && !value.trim() ? @json(__('purchasing_approval.rejection_note_required')) : undefined,
+                    showCancelButton: true,
+                    confirmButtonText: labels[action],
+                    cancelButtonText: @json(__('ui.common.cancel'))
+                }).then(result => {
+                    if (!result.isConfirmed) return;
+                    $.ajax({
+                        url: button.data('url'),
+                        method: 'PUT',
+                        data: {
+                            _token: @json(csrf_token()),
+                            decision: action === 'approve' ? 'approved' : 'rejected',
+                            note: action === 'reject' ? result.value : null
+                        }
+                    }).done(response => {
+                        Swal.fire({ icon: 'success', text: response.message });
+                        table.ajax.reload(null, false);
+                    }).fail(xhr => {
+                        const errors = Object.values(xhr.responseJSON?.errors ?? {}).flat();
+                        Swal.fire({ icon: 'error', text: errors[0] ?? xhr.responseJSON?.message ?? @json(__('ui.workflow.failure')) });
+                    });
                 });
             });
 
