@@ -10,7 +10,7 @@ use App\Domain\Inventory\Services\MaterialIssueService;
 use App\Exports\MaterialIssuesExport;
 use App\Http\Controllers\Controller;
 use App\Models\{MaterialIssueDocument, MaterialIssueItem, RawMaterialOrderDocument, RawMaterialOrderItem};
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -159,7 +159,7 @@ class MaterialIssueController extends Controller
         $issue = MaterialIssueDocument::query()->where('company_id', $company->id())
             ->with(['company', 'creator', 'rawMaterialOrder', 'items.product.unit', 'items.product.parentProduct:id,code', 'items.rawMaterialOrderItem.sourceMaterial.productionOrder', 'items.requestItem:id,color,size'])
             ->findOrFail($document);
-        return Pdf::loadView('super.material-issues.pdf', [...$branding->data(), 'issue' => $issue])
+        return app(PrintableDocumentPdf::class)->loadView('super.material-issues.pdf', [...$branding->data(), 'issue' => $issue])
             ->setPaper('a4')->stream($this->pdfFilename($issue->number));
     }
 
@@ -168,7 +168,7 @@ class MaterialIssueController extends Controller
         $issue = MaterialIssueDocument::query()->where('company_id', $company->id())
             ->with(['company', 'creator', 'rawMaterialOrder', 'items.product.unit', 'items.product.parentProduct:id,code', 'items.rawMaterialOrderItem.sourceMaterial.productionOrder', 'items.requestItem:id,color,size'])
             ->findOrFail($document);
-        return Pdf::loadView('super.material-issues.pdf', [...$branding->data(), 'issue' => $issue])
+        return app(PrintableDocumentPdf::class)->loadView('super.material-issues.pdf', [...$branding->data(), 'issue' => $issue])
             ->setPaper('a4')->download($this->pdfFilename($issue->number));
     }
 

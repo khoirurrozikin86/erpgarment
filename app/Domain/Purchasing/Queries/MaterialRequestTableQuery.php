@@ -28,13 +28,14 @@ class MaterialRequestTableQuery
                 'id', 'number', 'requested_by', 'production_order_id', 'production_order_header_id', 'source_details', 'output_product_id', 'production_quantity', 'department', 'needed_at', 'reason', 'status',
                 'purchase_status', 'reviewed_by', 'reviewed_at', 'review_note', 'created_at', 'updated_at',
             ])
+            ->selectRaw('COALESCE(document_date, DATE(created_at)) AS effective_document_date')
             ->withCount('items')
             ->withDeletionBlockers()
             ->withSum('items as items_total_quantity', 'quantity')
             ->withSum('items as items_issued_quantity', 'issued_quantity')
-            ->orderByDesc('created_at');
+            ->orderByDesc('effective_document_date')->orderByDesc('id');
 
-        return $this->applyDateRange($query, 'created_at', $fromDate, $toDate);
+        return $this->applyDocumentDateRange($query, $fromDate, $toDate);
     }
 
     public function details(MaterialRequest $request): MaterialRequest

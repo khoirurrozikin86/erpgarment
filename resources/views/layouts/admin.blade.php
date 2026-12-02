@@ -86,6 +86,8 @@
             max-height: none;
             overflow-y: auto !important;
             overflow-x: hidden;
+            overflow-anchor: none;
+            scrollbar-gutter: stable;
             scrollbar-width: thin;
             scrollbar-color: rgba(101, 113, 255, .20) transparent;
         }
@@ -137,8 +139,7 @@
 
             transition:
                 background .2s ease,
-                color .2s ease,
-                transform .2s ease;
+                color .2s ease;
         }
 
 
@@ -166,7 +167,6 @@
 
             color: var(--bs-primary, #6571ff) !important;
 
-            transform: translateX(2px);
         }
 
         .sidebar .nav-link:hover .link-icon {
@@ -385,6 +385,14 @@
             white-space: normal;
             overflow-wrap: anywhere;
             line-height: 1.4;
+            transition: color .2s ease;
+        }
+        /* Keep the hover hit area and label width stable in the expanded sidebar. */
+        :is(body:not(.sidebar-folded), body.open-sidebar-folded) .sidebar .sidebar-body .nav.sub-menu .nav-item:hover > .nav-link {
+            margin-inline: 4px;
+        }
+        :is(body:not(.sidebar-folded), body.open-sidebar-folded) .sidebar .sidebar-body .nav .nav-item:hover > .nav-link .link-title {
+            margin-inline-start: 0;
         }
         .sidebar-group > summary {
             cursor: pointer;

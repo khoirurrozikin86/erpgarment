@@ -20,10 +20,10 @@ class ReviewPurchaseRequestAction
         return DB::transaction(function () use ($request, $data) {
             $request = PurchaseRequest::query()->lockForUpdate()->findOrFail($request->id);
             if ($request->status !== 'pending') {
-                throw ValidationException::withMessages(['status' => 'Purchase Request ini sudah ditinjau.']);
+                throw ValidationException::withMessages(['status' => __('ppic.pr_already_reviewed')]);
             }
             if ((int) $request->requested_by === $data->reviewerId) {
-                throw ValidationException::withMessages(['reviewer' => 'Pembuat tidak dapat menyetujui atau menolak Purchase Request-nya sendiri.']);
+                throw ValidationException::withMessages(['reviewer' => __('ppic.pr_own_review')]);
             }
 
             $oldValues = $request->toArray();

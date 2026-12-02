@@ -27,7 +27,7 @@
         'name', 'color', 'size', 'unit', 'quantity', 'unit_price', 'total_price',
         ...($module === 'bc27out' || !$outgoing ? ['country_code'] : []),
     ];
-    $labels = array_replace(__('bc23'), __($module));
+    $labels = \App\Support\CustomsDocumentLabels::forModule($module);
     $label = fn (string $key) => $labels[$key] ?? $key;
 @endphp
 

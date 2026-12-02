@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class CompanyStoreRequest extends FormRequest
+class CompanyStoreRequest extends LocalizedFormRequest
 {
     public function authorize(): bool
     {
@@ -16,6 +14,42 @@ class CompanyStoreRequest extends FormRequest
         $this->merge([
             'is_active' => $this->boolean('is_active'),
         ]);
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'code' => __('ui.common.code'),
+            'name' => __('ui.company_form.name'),
+            'logo' => __('ui.common.logo'),
+            'email' => __('ui.common.email'),
+            'phone' => __('ui.common.phone'),
+            'website' => __('ui.company_form.website'),
+            'tax_number' => __('ui.company_form.tax_number'),
+            'address' => __('ui.common.address'),
+            'city' => __('ui.common.city'),
+            'province' => __('ui.company_form.province'),
+            'postal_code' => __('ui.company_form.postal_code'),
+            'currency' => __('ui.common.currency'),
+            'timezone' => __('ui.company_form.timezone'),
+            'date_format' => __('ui.company_form.date_format'),
+            'invoice_header' => __('ui.company_form.invoice_header'),
+            'invoice_footer' => __('ui.company_form.invoice_footer'),
+            'receipt_header' => __('ui.company_form.receipt_header'),
+            'receipt_footer' => __('ui.company_form.receipt_footer'),
+            'is_active' => __('ui.common.status'),
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            ...parent::messages(),
+            'logo.image' => __('master_validation.validation.logo_image'),
+            'logo.mimes' => __('master_validation.validation.logo_image'),
+            'logo.max' => __('ui.company_form.logo_limit'),
+            'logo.uploaded' => __('master_validation.validation.logo_uploaded'),
+        ];
     }
 
     public function rules(): array

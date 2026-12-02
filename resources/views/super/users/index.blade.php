@@ -96,15 +96,6 @@
     </div>
 </div>
 
-@push('vendor-styles')
-    <link rel="stylesheet" href="{{ asset('vendor/nobleui/assets/vendors/datatables.net-bs5/dataTables.bootstrap5.css') }}">
-@endpush
-
-@push('vendor-scripts')
-    <script src="{{ asset('vendor/nobleui/assets/vendors/datatables.net/jquery.dataTables.js') }}"></script>
-    <script src="{{ asset('vendor/nobleui/assets/vendors/datatables.net-bs5/dataTables.bootstrap5.js') }}"></script>
-@endpush
-
 @push('scripts')
     <script>
         (function($) {

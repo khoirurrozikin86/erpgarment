@@ -23,6 +23,7 @@ $(function () {
     @endunless
     const table = report.DataTable({
         processing: true,
+        language: @include('admin.partials.datatable-language'),
         serverSide: true,
         scrollX: true,
         searchDelay: 500,

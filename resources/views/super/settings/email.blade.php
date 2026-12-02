@@ -16,42 +16,42 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="page-title mb-1">{{ __('ui.common.email_settings') }}</h4>
-                <span class="text-muted">Atur konfigurasi email untuk pengiriman notifikasi sistem ERP.</span>
+                <span class="text-muted">{{ __('admin_settings.email.subtitle') }}</span>
             </div>
         </div>
 
         <div class="col-12 col-xxl-8 mb-3">
             <div class="card h-100">
                 <div class="card-header">
-                    <h6 class="card-title mb-0">Konfigurasi SMTP</h6>
+                    <h6 class="card-title mb-0">{{ __('admin_settings.email.smtp') }}</h6>
                 </div>
 
                 <form id="emailSettingForm">
                     @csrf
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label" for="mail_mailer">Mailer</label>
+                            <label class="form-label" for="mail_mailer">{{ __('admin_settings.email.mailer') }}</label>
                             <select id="mail_mailer" name="mail_mailer" class="form-select">
                                 <option value="smtp" {{ $setting->mail_mailer === 'smtp' ? 'selected' : '' }}>SMTP</option>
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label" for="mail_host">SMTP Host</label>
+                            <label class="form-label" for="mail_host">{{ __('admin_settings.email.host') }}</label>
                             <input type="text" id="mail_host" name="mail_host" class="form-control"
                                 value="{{ $setting->mail_host }}" placeholder="smtp.example.com">
                         </div>
 
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label class="form-label" for="mail_port">Port</label>
+                                <label class="form-label" for="mail_port">{{ __('admin_settings.email.port') }}</label>
                                 <input type="number" id="mail_port" name="mail_port" class="form-control"
                                     value="{{ $setting->mail_port }}">
                             </div>
                             <div class="col-md-8 mb-3">
-                                <label class="form-label" for="mail_encryption">Enkripsi</label>
+                                <label class="form-label" for="mail_encryption">{{ __('admin_settings.email.encryption') }}</label>
                                 <select id="mail_encryption" name="mail_encryption" class="form-select">
-                                    <option value="" {{ $setting->mail_encryption === null || $setting->mail_encryption === '' ? 'selected' : '' }}>Tanpa enkripsi</option>
+                                    <option value="" {{ $setting->mail_encryption === null || $setting->mail_encryption === '' ? 'selected' : '' }}>{{ __('admin_settings.email.no_encryption') }}</option>
                                     <option value="tls" {{ $setting->mail_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
                                     <option value="ssl" {{ $setting->mail_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
                                 </select>
@@ -59,28 +59,28 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label" for="mail_username">Username SMTP</label>
+                            <label class="form-label" for="mail_username">{{ __('admin_settings.email.username') }}</label>
                             <input type="text" id="mail_username" name="mail_username" class="form-control"
                                 value="{{ $setting->mail_username }}" autocomplete="username">
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label" for="mail_password">Password SMTP</label>
+                            <label class="form-label" for="mail_password">{{ __('admin_settings.email.password') }}</label>
                             <input type="password" id="mail_password" name="mail_password" class="form-control"
-                                placeholder="Kosongkan jika tidak ingin mengubah" autocomplete="new-password">
-                            <div class="form-text">Password yang tersimpan tidak ditampilkan kembali.</div>
+                                placeholder="{{ __('admin_settings.email.password_placeholder') }}" autocomplete="new-password">
+                            <div class="form-text">{{ __('admin_settings.email.password_help') }}</div>
                         </div>
 
                         <hr class="my-4">
 
-                        <h6 class="mb-3">Informasi Pengirim</h6>
+                        <h6 class="mb-3">{{ __('admin_settings.email.sender') }}</h6>
                         <div class="mb-3">
-                            <label class="form-label" for="from_name">Nama Pengirim</label>
+                            <label class="form-label" for="from_name">{{ __('admin_settings.email.from_name') }}</label>
                             <input type="text" id="from_name" name="from_name" class="form-control"
-                                value="{{ $setting->from_name }}" placeholder="Nama Perusahaan">
+                                value="{{ $setting->from_name }}" placeholder="{{ __('ui.company_form.name') }}">
                         </div>
                         <div class="mb-4">
-                            <label class="form-label" for="from_email">Email Pengirim</label>
+                            <label class="form-label" for="from_email">{{ __('admin_settings.email.from_email') }}</label>
                             <input type="email" id="from_email" name="from_email" class="form-control"
                                 value="{{ $setting->from_email }}" placeholder="noreply@example.com">
                         </div>
@@ -88,13 +88,13 @@
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
                                 value="1" {{ $setting->is_active ? 'checked' : '' }}>
-                            <label class="form-check-label" for="is_active">Aktifkan layanan email</label>
+                            <label class="form-check-label" for="is_active">{{ __('admin_settings.email.active') }}</label>
                         </div>
                     </div>
 
                     <div class="card-footer d-flex justify-content-end">
                         <button type="submit" class="btn btn-primary btn-sm" id="btnSaveEmail">
-                            <i data-feather="save" class="icon-sm me-1"></i> Simpan Pengaturan
+                            <i data-feather="save" class="icon-sm me-1"></i> {{ __('admin_settings.save_settings') }}
                         </button>
                     </div>
                 </form>
@@ -104,14 +104,14 @@
         <div class="col-12 col-xxl-4 mb-3">
             <div class="card h-100">
                 <div class="card-header">
-                    <h6 class="card-title mb-0">Uji Pengiriman Email</h6>
+                    <h6 class="card-title mb-0">{{ __('admin_settings.email.test_title') }}</h6>
                 </div>
                 <div class="card-body">
-                    <p class="text-muted">Kirim email percobaan untuk memastikan konfigurasi SMTP dapat digunakan.</p>
-                    <label for="test_email" class="form-label">Email Tujuan</label>
+                    <p class="text-muted">{{ __('admin_settings.email.test_help') }}</p>
+                    <label for="test_email" class="form-label">{{ __('admin_settings.email.test_recipient') }}</label>
                     <input type="email" id="test_email" class="form-control mb-3" placeholder="email@example.com">
                     <button type="button" class="btn btn-outline-primary btn-sm" id="btnTestEmail">
-                        <i data-feather="send" class="icon-sm me-1"></i> Kirim Email Percobaan
+                        <i data-feather="send" class="icon-sm me-1"></i> {{ __('admin_settings.email.test_send') }}
                     </button>
                 </div>
             </div>
@@ -122,8 +122,8 @@
 @push('scripts')
     <script>
         $(function() {
-            const saveButtonLabel = '<i data-feather="save" class="icon-sm me-1"></i> Simpan Pengaturan';
-            const testButtonLabel = '<i data-feather="send" class="icon-sm me-1"></i> Kirim Email Percobaan';
+            const saveButtonLabel = '<i data-feather="save" class="icon-sm me-1"></i> ' + @js(__('admin_settings.save_settings'));
+            const testButtonLabel = '<i data-feather="send" class="icon-sm me-1"></i> ' + @js(__('admin_settings.email.test_send'));
 
             $('#emailSettingForm').on('submit', function(e) {
                 e.preventDefault();
@@ -136,7 +136,7 @@
                     data.push({ name: 'is_active', value: '0' });
                 }
 
-                button.prop('disabled', true).text('Menyimpan...');
+                button.prop('disabled', true).text(@js(__('ui.workflow.saving')));
 
                 $.ajax({
                     url: @json(route('super.settings.email.update')),
@@ -145,7 +145,7 @@
                     success: function(response) {
                         Swal.fire({
                             icon: 'success',
-                            title: 'Berhasil',
+                            title: @js(__('ui.master.success')),
                             text: response.message,
                             timer: 1800,
                             showConfirmButton: false
@@ -154,8 +154,8 @@
                     error: function(xhr) {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Gagal',
-                            text: xhr.responseJSON?.message || 'Terjadi kesalahan saat menyimpan pengaturan.'
+                            title: @js(__('ui.master.failure')),
+                            text: Object.values(xhr.responseJSON?.errors ?? {}).flat().join('\n') || xhr.responseJSON?.message || @js(__('admin_settings.save_failed'))
                         });
                     },
                     complete: function() {
@@ -168,25 +168,25 @@
             $('#btnTestEmail').on('click', function() {
                 const email = $('#test_email').val();
                 if (!email) {
-                    Swal.fire({ icon: 'warning', title: 'Email belum diisi', text: 'Masukkan alamat email tujuan.' });
+                    Swal.fire({ icon: 'warning', title: @js(__('admin_settings.email.test_missing')), text: @js(__('admin_settings.email.test_enter')) });
                     return;
                 }
 
                 const button = $(this);
-                button.prop('disabled', true).text('Mengirim...');
+                button.prop('disabled', true).text(@js(__('admin_settings.email.test_sending')));
 
                 $.ajax({
                     url: @json(route('super.settings.email.test')),
                     method: 'POST',
                     data: { _token: @json(csrf_token()), email: email },
                     success: function(response) {
-                        Swal.fire({ icon: 'success', title: 'Berhasil', text: response.message });
+                        Swal.fire({ icon: 'success', title: @js(__('ui.master.success')), text: response.message });
                     },
                     error: function(xhr) {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Email gagal dikirim',
-                            text: xhr.responseJSON?.message || 'Periksa kembali konfigurasi SMTP.'
+                            title: @js(__('admin_settings.email.test_failed')),
+                            text: xhr.responseJSON?.message || @js(__('admin_settings.email.test_configuration'))
                         });
                     },
                     complete: function() {

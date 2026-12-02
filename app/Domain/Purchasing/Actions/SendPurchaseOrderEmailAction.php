@@ -7,7 +7,7 @@ use App\Domain\Purchasing\Queries\PurchaseOrderTableQuery;
 use App\Domain\Settings\Services\EmailSettingService;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderEmailLog;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -25,20 +25,20 @@ class SendPurchaseOrderEmailAction
 
         if (!in_array($order->status, ['issued', 'partially_received', 'received'], true)) {
             throw ValidationException::withMessages([
-                'purchase_order' => 'Purchase Order harus diterbitkan sebelum dikirim melalui email.',
+                'purchase_order' => __('ppic.po_issue_before_email'),
             ]);
         }
 
         $setting = $this->emailSettings->configureMailer();
         $branding = $this->branding->data();
-        $pdf = Pdf::loadView('super.purchase-orders.pdf', [
+        $pdf = app(PrintableDocumentPdf::class)->loadView('super.purchase-orders.pdf', [
             ...$branding,
             'purchaseOrder' => $order,
         ])->setPaper('a4')->output();
 
         $filename = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $order->number), '-_.') . '.pdf';
 
-        $subject = "Purchase Order {$order->number}";
+        $subject = __('ppic.po_email_subject', ['number' => $order->number]);
         $sentMessage = Mail::mailer($setting->mail_mailer)
             ->send('super.purchase-orders.email', [
                 'purchaseOrder' => $order,

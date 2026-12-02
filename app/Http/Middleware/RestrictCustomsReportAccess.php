@@ -13,23 +13,9 @@ class RestrictCustomsReportAccess
 
     public const PERMISSION = 'bc-reports.view';
 
-    public const LANDING = 'super.reports.incoming.index';
+    public const LANDING = 'super.reports.kite.index';
 
-    public const REPORTS = [
-        'incoming' => 'incoming',
-        'outgoing' => 'outgoing',
-        'wip-position' => 'wip_position',
-        'material-mutation' => 'material_mutation',
-        'finished-goods-mutation' => 'finished_goods_mutation',
-        'capital-goods-mutation' => 'capital_goods_mutation',
-        'reject-scrap-mutation' => 'reject_scrap_mutation',
-        'production-plan' => 'production_plan',
-        'daily-production-status' => 'daily_production_status',
-        'production-result' => 'production_result',
-        'supplier-return' => 'supplier_return',
-        'warehouse-return' => 'warehouse_return',
-        'finished-goods-return' => 'finished_goods_return',
-    ];
+    public const LANDING_PARAMETERS = ['report' => 'pemasukan-bahan-baku'];
 
     public static function appliesTo(?User $user): bool
     {
@@ -49,20 +35,18 @@ class RestrictCustomsReportAccess
         abort_unless($request->isMethodSafe(), 403);
 
         if ($request->is('/') || $request->routeIs('login', 'super.dashboard', 'super.dashboard.redirect')) {
-            return redirect()->route(self::LANDING);
+            return redirect()->route(self::LANDING, self::LANDING_PARAMETERS);
         }
 
-        $indexRoutes = array_map(fn (string $report) => "super.reports.{$report}.index", array_keys(self::REPORTS));
-        $traceRoutes = [
-            'super.reports.incoming.trace',
-            'super.reports.incoming.trace.results',
-            'super.reports.outgoing.trace',
-            'super.reports.outgoing.trace.results',
-        ];
+        $kiteReport = $request->routeIs(self::LANDING);
+        $kiteTrace = $request->routeIs(
+            'super.reports.kite.pemasukan-bahan-baku.trace',
+            'super.reports.kite.pemasukan-bahan-baku.trace.results',
+            'super.reports.kite.pengeluaran-hasil-produksi.trace',
+            'super.reports.kite.pengeluaran-hasil-produksi.trace.results',
+        ) && ! $request->boolean('export');
 
-        abort_unless($request->user()->can(self::PERMISSION)
-            && $request->routeIs(...[...$indexRoutes, ...$traceRoutes])
-            && ! $request->boolean('export'), 403);
+        abort_unless($request->user()->can(self::PERMISSION) && ($kiteReport || $kiteTrace), 403);
 
         return $next($request);
     }

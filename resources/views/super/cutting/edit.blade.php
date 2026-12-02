@@ -33,7 +33,7 @@
             </div>
         </div>
 
-        <div class="border-bottom mb-2 pb-1 fw-semibold small">Detail Barang:</div>
+        <div class="border-bottom mb-2 pb-1 fw-semibold small">{{ __('ui.common.item_details') }}</div>
         <div class="row g-3">
             <div class="col-lg-4">
                 <div class="row g-2 align-items-center mb-2">

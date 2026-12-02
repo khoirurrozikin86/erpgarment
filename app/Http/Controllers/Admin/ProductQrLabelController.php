@@ -9,7 +9,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -55,7 +55,7 @@ class ProductQrLabelController extends Controller
             throw ValidationException::withMessages(['product_ids' => __('product_qr.no_items')]);
         }
 
-        return Pdf::loadView('super.products.qr-labels-pdf', ['pages' => array_chunk($labels, 21)])
+        return app(PrintableDocumentPdf::class)->loadView('super.products.qr-labels-pdf', ['pages' => array_chunk($labels, 21)])
             ->setPaper('a4')
             ->stream('qr-item-labels.pdf');
     }

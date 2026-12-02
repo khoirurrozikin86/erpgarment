@@ -28,7 +28,7 @@ class CompanyController extends Controller
         return DataTables::eloquent($q->builder())
             ->editColumn('logo', function (Company $company) {
                 if (!$company->logo) {
-                    return '<span class="text-muted">No Logo</span>';
+                    return '<span class="text-muted">' . e(__('admin_settings.company.no_logo')) . '</span>';
                 }
 
                 // Public logos follow the current site's origin, not a stale APP_URL.
@@ -41,14 +41,14 @@ class CompanyController extends Controller
             ->editColumn(
                 'is_active',
                 fn(Company $company) => $company->is_active
-                    ? '<span class="badge bg-success">Active</span>'
-                    : '<span class="badge bg-secondary">Not Active</span>'
+                    ? '<span class="badge bg-success">' . e(__('ui.master.status_active')) . '</span>'
+                    : '<span class="badge bg-secondary">' . e(__('ui.master.status_inactive')) . '</span>'
             )
             ->addColumn('actions', function (Company $company) {
                 $actions = [
                     [
                         'type' => 'edit',
-                        'label' => 'Edit',
+                        'label' => __('ui.common.edit'),
                         'icon' => 'edit-2',
                         'class' => 'btn-edit-role',
                         'update_url' => route(
@@ -80,14 +80,14 @@ class CompanyController extends Controller
                     ],
                     [
                         'type' => 'delete',
-                        'label' => 'Delete',
+                        'label' => __('ui.common.delete'),
                         'icon' => 'trash-2',
                         'class' => 'btn-delete-role',
                         'url' => route(
                             'super.companies.destroy',
                             $company->getRouteKey()
                         ),
-                        'confirm' => "Company \"{$company->name}\" akan dihapus.",
+                        'confirm' => __('admin_settings.company.delete_message', ['name' => $company->name]),
                         'disabled' => false,
                     ],
                 ];
@@ -116,7 +116,7 @@ class CompanyController extends Controller
         }
 
         return response()->json([
-            'message' => 'Company berhasil dibuat.',
+            'message' => __('ui.company_form.created'),
             'id' => $company->id,
         ], 201);
     }
@@ -146,7 +146,7 @@ class CompanyController extends Controller
         }
 
         return response()->json([
-            'message' => 'Company berhasil diupdate.',
+            'message' => __('admin_settings.company.updated'),
         ]);
     }
 
@@ -163,7 +163,7 @@ class CompanyController extends Controller
         }
 
         return response()->json([
-            'message' => 'Company berhasil dihapus.',
+            'message' => __('admin_settings.company.deleted'),
         ]);
     }
 }

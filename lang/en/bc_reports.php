@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'operational_reports' => 'Operational Reports',
     'all' => 'All',
     'raw_material' => 'Raw Material',
     'finished_goods' => 'Finished Goods',

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'order_source' => 'Order Source',
+    'from_mo' => 'From Production Order',
+    'manual_item' => 'Manually Added Item',
+    'pick_manual_item' => 'Select Item Manually',
+    'manual' => 'Manual',
+    'all' => 'All',
+    'choose_mo_details' => 'Select a production order to load its details.',
+    'load_mo' => 'Load Production Order',
+    'cutting_qty_by_variant' => 'Cutting Qty by Color / Size',
+    'item_variant_qty' => 'Item Details / Style / Color / Size / Qty',
+    'total_qty' => 'Total Qty',
+    'account_name' => 'Account Name',
+    'receipt_description' => 'Proof of goods received from a supplier',
+    'received_quantity' => 'Received Quantity',
+    'empty_receipt' => 'No receipt details.',
+    'profit_loss_title' => 'Profit and Loss Statement',
+    'profit_loss_hint' => 'Based on journals posted in the selected period.',
+    'profit_loss_empty' => 'No posted journals for income or expense accounts in this period.',
+    'total_revenue' => 'Total Revenue',
+    'total_expenses' => 'Total Expenses',
+    'net_profit_loss' => 'Net Profit / (Loss)',
+    'account_group' => 'Account Group',
+];

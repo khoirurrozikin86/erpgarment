@@ -10,7 +10,7 @@ use App\Domain\Manufacturing\Services\RawMaterialOrderService;
 use App\Exports\RawMaterialOrdersExport;
 use App\Http\Controllers\Controller;
 use App\Models\{Product, ProductionOrder, ProductionOrderMaterial, RawMaterialOrderDocument, RawMaterialOrderItem};
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\View\View;
@@ -74,7 +74,7 @@ class RawMaterialOrderController extends Controller
 
         $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $document->number).'.pdf';
 
-        return Pdf::loadView('super.raw-material-orders.pdf', [...$branding->data(), ...compact('document', 'items', 'productionDetails')])
+        return app(PrintableDocumentPdf::class)->loadView('super.raw-material-orders.pdf', [...$branding->data(), ...compact('document', 'items', 'productionDetails')])
             ->setPaper('a4')->stream($filename);
     }
 

@@ -16,18 +16,19 @@
         .text-nowrap { white-space: nowrap; }
         .fw-semibold { font-weight: bold; }
         .invoice-note { white-space: pre-line; }
+        .invoice-header-note { text-align: center; }
     </style>
 </head>
 <body>
     @include('super.documents.partials.company-pdf-header')
 
     <div class="header">
-        <h1>{{ __('ui.customer_invoice.title') }}</h1>
+        <h1>Invoice</h1>
         <div class="document-no">{{ $invoice->number }}</div>
     </div>
 
     @if ($company->invoice_header)
-        <p class="invoice-note">{{ $company->invoice_header }}</p>
+        <p class="invoice-note invoice-header-note">{{ $company->invoice_header }}</p>
     @endif
 
     <table class="meta">

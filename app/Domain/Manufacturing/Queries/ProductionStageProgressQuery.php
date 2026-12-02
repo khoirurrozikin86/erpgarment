@@ -17,7 +17,7 @@ class ProductionStageProgressQuery
             ->whereHas('stageEntries', fn (Builder $entries) => $entries
                 ->whereIn('stage', [$previousStage, $stage])->where('processed_at', '>=', $from)->where('processed_at', '<', $until))
             ->select(['id', 'number', 'output_product_id', 'order_color', 'order_size', 'planned_quantity'])
-            ->with('outputProduct:id,color,size')
+            ->with(['outputProduct:id,code,color,size,parent_product_id', 'outputProduct.parentProduct:id,code'])
             ->withSum(['stageEntries as incoming_quantity' => fn (Builder $entries) => $throughDate($entries, $previousStage)], 'good_quantity')
             ->withSum(['stageEntries as processed_quantity' => fn (Builder $entries) => $throughDate($entries, $stage)], 'input_quantity')
             ->withSum(['stageEntries as output_quantity' => fn (Builder $entries) => $throughDate($entries, $stage)], 'good_quantity')

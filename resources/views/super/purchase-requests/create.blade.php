@@ -39,6 +39,12 @@
                         </div>
                         <div class="col-lg-6">
                             <div class="row g-2 align-items-center mb-2">
+                                <label for="pr_document_date" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.common.request_date') }}</label>
+                                <div class="col-md-8">
+                                    <input type="date" class="form-control form-control-sm" id="pr_document_date" name="document_date" value="{{ now()->toDateString() }}" required>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-center mb-2">
                                 <label for="pr_supplier_label" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.workflow.supplier_for_pr') }}<span class="text-danger">*</span></label>
                                 <div class="col-md-8">
                                     <input type="hidden" id="pr_supplier" name="supplier_id">
@@ -141,6 +147,7 @@
 
             supplierPicker.addEventListener('shown.bs.modal', () => {
                 supplierDataTable ??= supplierTable.DataTable({
+                    language: @include('admin.partials.datatable-language'),
                     columnDefs: [{targets: 2, orderable: false, searchable: false}],
                     order: [[1, 'asc']],
                 });
@@ -159,6 +166,7 @@
             const safe = value => $('<div>').text(value ?? '').html();
 
             const pickerTable = $('#eligible-material-requests').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 processing: true,
                 serverSide: true,
                 responsive: true,
@@ -276,6 +284,7 @@
                     data: {
                         _token: @json(csrf_token()),
                         material_request_id: $('#pr_material_request_id').val(),
+                        document_date: $('#pr_document_date').val(),
                         supplier_id: $('#pr_supplier').val(),
                         notes: $('#pr_notes').val(),
                         items: items,

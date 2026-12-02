@@ -6,7 +6,7 @@
     @endphp
 
     <div class="sidebar-header">
-        <a href="{{ route($customsViewer ? \App\Http\Middleware\RestrictCustomsReportAccess::LANDING : 'super.dashboard') }}" class="sidebar-brand company-brand">
+        <a href="{{ route($customsViewer ? \App\Http\Middleware\RestrictCustomsReportAccess::LANDING : 'super.dashboard', $customsViewer ? \App\Http\Middleware\RestrictCustomsReportAccess::LANDING_PARAMETERS : []) }}" class="sidebar-brand company-brand">
             @if ($activeCompany?->logo)
                 <img src="{{ asset('storage/' . $activeCompany->logo) }}" alt="{{ $activeCompany->name }}" class="company-logo">
             @endif
@@ -26,13 +26,7 @@
         <ul class="nav" id="sidebar-menu-list" data-route-active>
             @if ($customsViewer)
                 <x-sidebar-group :label="__('ui.report_menu.bc')" icon="file-text">
-                    @foreach (\App\Http\Middleware\RestrictCustomsReportAccess::REPORTS as $report => $label)
-                        <li class="nav-item">
-                            <a href="{{ route('super.reports.'.$report.'.index') }}" class="nav-link {{ request()->routeIs('super.reports.'.$report.'.*') ? 'active' : '' }}">
-                                <i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('ui.report_menu.'.$label) }}</span>
-                            </a>
-                        </li>
-                    @endforeach
+                    @include('super.reports.partials.kite-sidebar')
                 </x-sidebar-group>
             @else
             @can('dashboard.view')
@@ -47,7 +41,8 @@
             <li class="nav-item nav-category" data-sidebar-section>{{ __('ui.nav.settings') }}</li>
             {{-- Pengelolaan akun dan hak akses. --}}
             @canany(['user.menu', 'role.menu', 'permission.menu'])
-                <x-sidebar-group :label="__('ui.nav.access')" icon="shield">
+                <x-sidebar-group :label="__('ui.nav.access')" icon="shield"
+                    :active="request()->routeIs('super.user.*', 'super.roles.*', 'super.permissions.*')">
                     @can('user.menu')
                         <li class="nav-item"><a href="{{ route('super.user.index') }}" class="nav-link {{ request()->routeIs('super.user.*') ? 'active' : '' }}"><i class="link-icon" data-feather="users"></i><span class="link-title">{{ __('ui.nav.users') }}</span></a></li>
                     @endcan
@@ -60,10 +55,8 @@
                 </x-sidebar-group>
             @endcanany
 
-            {{-- Master konfigurasi yang ditempatkan di Setting sesuai permintaan. --}}
-
-            @canany(['categories.view', 'units.view', 'products.view', 'importers.view', 'exporters.view', 'company.view', 'general-settings.view', 'email-settings.view', 'document-numbering.view'])
-                <x-sidebar-group :label="__('ui.nav.settings')" icon="settings">
+            @canany(['categories.view', 'units.view', 'products.view', 'importers.view', 'exporters.view', 'suppliers.view', 'customers.view'])
+                <x-sidebar-group :label="__('ui.common.master')" icon="database">
                     @can('categories.view')
                         <li class="nav-item"><a href="{{ route('super.categories.index') }}" class="nav-link {{ request()->routeIs('super.categories.*') ? 'active' : '' }}"><i class="link-icon" data-feather="tag"></i><span class="link-title">{{ __('ui.nav.categories') }}</span></a></li>
                     @endcan
@@ -81,6 +74,20 @@
                     @can('exporters.view')
                         <li class="nav-item"><a href="{{ route('super.exporters.index') }}" class="nav-link {{ request()->routeIs('super.exporters.*') ? 'active' : '' }}"><i class="link-icon" data-feather="globe"></i><span class="link-title">{{ __('ui.master.exporters') }}</span></a></li>
                     @endcan
+                    @can('suppliers.view')
+                        <li class="nav-item"><a href="{{ route('super.suppliers.index') }}" class="nav-link {{ request()->routeIs('super.suppliers.*') ? 'active' : '' }}"><i class="link-icon" data-feather="truck"></i><span class="link-title">{{ __('ui.nav.suppliers') }}</span></a></li>
+                    @endcan
+                    @can('customers.view')
+                        <li class="nav-item"><a href="{{ route('super.customers.index') }}" class="nav-link {{ request()->routeIs('super.customers.*') ? 'active' : '' }}"><i class="link-icon" data-feather="users"></i><span class="link-title">{{ __('ui.nav.customers') }}</span></a></li>
+                    @endcan
+                    @can('products.view')
+                        <li class="nav-item"><a href="{{ route('super.products.index') }}" class="nav-link {{ request()->routeIs('super.products.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.nav.item') }}</span></a></li>
+                    @endcan
+                </x-sidebar-group>
+            @endcanany
+
+            @canany(['company.view', 'general-settings.view', 'email-settings.view', 'document-numbering.view'])
+                <x-sidebar-group :label="__('ui.nav.settings')" icon="settings">
                     @can('company.view')
                         <li class="nav-item"><a href="{{ route('super.companies.index') }}" class="nav-link {{ request()->routeIs('super.companies.*') ? 'active' : '' }}"><i class="link-icon" data-feather="briefcase"></i><span class="link-title">{{ __('ui.nav.companies') }}</span></a></li>
                     @endcan
@@ -96,30 +103,26 @@
                 </x-sidebar-group>
             @endcanany
 
-            <li class="nav-item nav-category" data-sidebar-section>{{ __('ui.nav.sidebar_process') }}</li>
-            {{-- Urutan PPIC: master, BOM, MO, lalu pengadaan. --}}
-
-            @canany(['suppliers.view', 'customers.view', 'products.view', 'boms.view', 'production-orders.view', 'purchase-orders.view', 'purchase-requests.view', 'material-requests.view'])
-                <x-sidebar-group :label="__('ui.nav.ppic')" icon="clipboard">
-                    @can('suppliers.view')
-                        <li class="nav-item"><a href="{{ route('super.suppliers.index') }}" class="nav-link {{ request()->routeIs('super.suppliers.*') ? 'active' : '' }}"><i class="link-icon" data-feather="truck"></i><span class="link-title">{{ __('ui.nav.suppliers') }}</span></a></li>
-                    @endcan
-                    @can('customers.view')
-                        <li class="nav-item"><a href="{{ route('super.customers.index') }}" class="nav-link {{ request()->routeIs('super.customers.*') ? 'active' : '' }}"><i class="link-icon" data-feather="users"></i><span class="link-title">{{ __('ui.nav.customers') }}</span></a></li>
-                    @endcan
-                    @can('products.view')
-                        <li class="nav-item"><a href="{{ route('super.products.index') }}" class="nav-link {{ request()->routeIs('super.products.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.nav.item') }}</span></a></li>
+            @canany(['boms.view', 'production-orders.view', 'material-requests.view', 'purchase-requests.view', 'purchase-orders.view'])
+                <li class="nav-item nav-category" data-sidebar-section>{{ __('ui.nav.planning') }}</li>
+            @endcanany
+            @canany(['boms.view', 'production-orders.view', 'material-requests.view'])
+                <x-sidebar-group :label="__('ui.nav.merchandiser')" icon="clipboard">
+                    @can('production-orders.view')
+                        <li class="nav-item"><a href="{{ route('super.material-orders.index') }}" class="nav-link {{ request()->routeIs('super.material-orders.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('ui.workflow.material_order') }}</span></a></li>
                     @endcan
                     @can('boms.view')
                         <li class="nav-item"><a href="{{ route('super.boms.styles') }}" class="nav-link {{ request()->routeIs('super.boms.styles') ? 'active' : '' }}"><i class="link-icon" data-feather="tag"></i><span class="link-title">{{ __('variants.master_style') }}</span></a></li>
                         <li class="nav-item"><a href="{{ route('super.boms.index') }}" class="nav-link {{ request()->routeIs('super.boms.*') && !request()->routeIs('super.boms.styles') ? 'active' : '' }}"><i class="link-icon" data-feather="git-branch"></i><span class="link-title">BOM</span></a></li>
                     @endcan
-                    @can('production-orders.view')
-                        <li class="nav-item"><a href="{{ route('super.material-orders.index') }}" class="nav-link {{ request()->routeIs('super.material-orders.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('ui.workflow.material_order') }}</span></a></li>
-                    @endcan
                     @can('material-requests.view')
                         <li class="nav-item"><a href="{{ route('super.material-requests.index') }}" class="nav-link {{ request()->routeIs('super.material-requests.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('ui.nav.material_requests') }}</span></a></li>
                     @endcan
+                </x-sidebar-group>
+            @endcanany
+
+            @canany(['purchase-requests.view', 'purchase-orders.view'])
+                <x-sidebar-group :label="__('ui.nav.procurement')" icon="shopping-cart">
                     @can('purchase-requests.view')
                         <li class="nav-item"><a href="{{ route('super.purchase-requests.index') }}" class="nav-link {{ request()->routeIs('super.purchase-requests.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-cart"></i><span class="link-title">{{ __('ui.nav.purchase_requests') }}</span></a></li>
                     @endcan
@@ -130,36 +133,17 @@
                 </x-sidebar-group>
             @endcanany
 
-            @canany(['bc23.view','bc262.view','bc27.view','bc40.view','bc20.view'])
-                <x-sidebar-group :label="__('bc23.group')" icon="download">
-                    @can('bc23.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-in.bc23.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc23.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.3</span></a></li>
-                    @endcan
-                    @can('bc262.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-in.bc262.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc262.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.6.2</span></a></li>
-                    @endcan
-                    @can('bc27.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-in.bc27.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc27.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc27.menu') }}</span></a></li>
-                    @endcan
-                    @can('bc40.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-in.bc40.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc40.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc40.menu') }}</span></a></li>
-                    @endcan
-                    @can('bc20.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-in.bc20.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc20.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc20.menu') }}</span></a></li>
-                    @endcan
-                </x-sidebar-group>
-            @endcanany
-
+            <li class="nav-item nav-category" data-sidebar-section>{{ __('ui.nav.sidebar_process') }}</li>
             @canany(['goods-receipts.view', 'purchase-returns.view', 'material-issues.view', 'warehouse-production-receipts.view', 'damaged-items.view', 'lost-items.view'])
                 <x-sidebar-group :label="__('ui.nav.warehouse')" icon="archive">
-                    @can('warehouse-production-receipts.view')
-                        <li class="nav-item"><a href="{{ route('super.warehouse-production-receipts.index') }}" class="nav-link {{ request()->routeIs('super.warehouse-production-receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="inbox"></i><span class="link-title">{{ __('ui.production_return.receipt_title') }}</span></a></li>
+                    @can('goods-receipts.view')
+                        <li class="nav-item"><a href="{{ route('super.goods-receipts.index') }}" class="nav-link {{ request()->routeIs('super.goods-receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.nav.goods_receipts') }}</span></a></li>
                     @endcan
                     @can('material-issues.view')
                         <li class="nav-item"><a href="{{ route('super.material-issues.index') }}" class="nav-link {{ request()->routeIs('super.material-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="send"></i><span class="link-title">{{ __('ui.material_issue.title') }}</span></a></li>
                     @endcan
-                    @can('goods-receipts.view')
-                        <li class="nav-item"><a href="{{ route('super.goods-receipts.index') }}" class="nav-link {{ request()->routeIs('super.goods-receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.nav.goods_receipts') }}</span></a></li>
+                    @can('warehouse-production-receipts.view')
+                        <li class="nav-item"><a href="{{ route('super.warehouse-production-receipts.index') }}" class="nav-link {{ request()->routeIs('super.warehouse-production-receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="inbox"></i><span class="link-title">{{ __('ui.production_return.receipt_title') }}</span></a></li>
                     @endcan
                     @can('purchase-returns.view')
                         <li class="nav-item"><a href="{{ route('super.purchase-returns.index') }}" class="nav-link {{ request()->routeIs('super.purchase-returns.*') ? 'active' : '' }}"><i class="link-icon" data-feather="corner-up-left"></i><span class="link-title">{{ __('ui.nav.purchase_returns') }}</span></a></li>
@@ -175,7 +159,7 @@
 
             {{-- Warehouse contains receipt, issue, return, and loss/damage transactions. --}}
 
-            @canany(['raw-material-orders.view', 'support-material-orders.view', 'production-receipts.view', 'non-production-material-usages.view', 'return-to-warehouse.view', 'cutting.view', 'sewing.view', 'packing.view', 'finished-goods.view', 'goods-sent-notes.view', 'goods-sent-approvals.view', 'wip-issues.view', 'stock-card.view'])
+            @canany(['raw-material-orders.view', 'support-material-orders.view', 'production-receipts.view', 'non-production-material-usages.view', 'return-to-warehouse.view', 'cutting.view', 'sewing.view', 'packing.view', 'finished-goods.view', 'wip-issues.view', 'stock-card.view'])
                 <x-sidebar-group :label="__('ui.nav.production')" icon="scissors">
                     @can('raw-material-orders.view')
                         <li class="nav-item"><a href="{{ route('super.raw-material-orders.index') }}" class="nav-link {{ request()->routeIs('super.raw-material-orders.*') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.raw_material_order.title') }}</span></a></li>
@@ -204,12 +188,6 @@
                     @can('finished-goods.view')
                         <li class="nav-item"><a href="{{ route('super.finished-goods.index') }}" class="nav-link {{ request()->routeIs('super.finished-goods.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.finished_goods.title') }}</span></a></li>
                     @endcan
-                    @can('goods-sent-notes.view')
-                        <li class="nav-item"><a href="{{ route('super.goods-sent-notes.index') }}" class="nav-link {{ request()->routeIs('super.goods-sent-notes.*') ? 'active' : '' }}"><i class="link-icon" data-feather="truck"></i><span class="link-title">{{ __('ui.gsn.title') }}</span></a></li>
-                    @endcan
-                    @can('goods-sent-approvals.view')
-                        <li class="nav-item"><a href="{{ route('super.delivery-note-approvals.index') }}" class="nav-link {{ request()->routeIs('super.delivery-note-approvals.*') ? 'active' : '' }}"><i class="link-icon" data-feather="check-circle"></i><span class="link-title">{{ __('ui.delivery_note_approval.title') }}</span></a></li>
-                    @endcan
                     @can('wip-issues.view')
                         <li class="nav-item"><a href="{{ route('super.wip-issues.index') }}" class="nav-link {{ request()->routeIs('super.wip-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="corner-down-right"></i><span class="link-title">{{ __('ui.wip_issue.title') }}</span></a></li>
                     @endcan
@@ -220,6 +198,17 @@
             @endcanany
 
             {{-- Saldo, stock opname, dan kartu stok lainnya. --}}
+
+            @canany(['goods-sent-notes.view', 'goods-sent-approvals.view'])
+                <x-sidebar-group :label="__('ui.nav.shipping')" icon="truck">
+                    @can('goods-sent-notes.view')
+                        <li class="nav-item"><a href="{{ route('super.goods-sent-notes.index') }}" class="nav-link {{ request()->routeIs('super.goods-sent-notes.*') ? 'active' : '' }}"><i class="link-icon" data-feather="truck"></i><span class="link-title">{{ __('ui.gsn.title') }}</span></a></li>
+                    @endcan
+                    @can('goods-sent-approvals.view')
+                        <li class="nav-item"><a href="{{ route('super.delivery-note-approvals.index') }}" class="nav-link {{ request()->routeIs('super.delivery-note-approvals.*') ? 'active' : '' }}"><i class="link-icon" data-feather="check-circle"></i><span class="link-title">{{ __('ui.delivery_note_approval.title') }}</span></a></li>
+                    @endcan
+                </x-sidebar-group>
+            @endcanany
 
             @canany(['scrap-receipts.view', 'scrap-issues.view', 'stock-card.view'])
                 <x-sidebar-group :label="__('ui.nav.scrap_materials')" icon="layers">
@@ -273,28 +262,8 @@
                 </x-sidebar-group>
             @endcanany
 
-            @canany(['bc30.view','bc261.view','bc27out.view','bc41.view','bc25.view'])
-                <x-sidebar-group label="BC Out" icon="upload">
-                    @can('bc30.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-out.bc30.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc30.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 3.0</span></a></li>
-                    @endcan
-                    @can('bc261.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-out.bc261.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc261.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.6.1 Out</span></a></li>
-                    @endcan
-                    @can('bc27out.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-out.bc27out.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc27out.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.7 Out</span></a></li>
-                    @endcan
-                    @can('bc41.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-out.bc41.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc41.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 4.1 Out</span></a></li>
-                    @endcan
-                    @can('bc25.view')
-                        <li class="nav-item"><a href="{{ route('super.bc-out.bc25.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc25.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.5 Out</span></a></li>
-                    @endcan
-                </x-sidebar-group>
-            @endcanany
-
-            @canany(['purchase-report.view', 'inventory-report.view', 'audit-logs.view'])
-                <x-sidebar-group :label="__('ui.report_menu.bc')" icon="file-text">
+            @canany(['purchase-report.view', 'inventory-report.view'])
+                <x-sidebar-group :label="__('bc_reports.operational_reports')" icon="layers">
                     @can('purchase-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.incoming.index') }}" class="nav-link {{ request()->routeIs('super.reports.incoming.*') ? 'active' : '' }}"><i class="link-icon" data-feather="download"></i><span class="link-title">{{ __('ui.report_menu.incoming') }}</span></a></li>
                     @endcan
@@ -316,9 +285,6 @@
                     @can('inventory-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.reject-scrap-mutation.index') }}" class="nav-link {{ request()->routeIs('super.reports.reject-scrap-mutation.*') ? 'active' : '' }}"><i class="link-icon" data-feather="archive"></i><span class="link-title">{{ __('ui.report_menu.reject_scrap_mutation') }}</span></a></li>
                     @endcan
-                    @can('audit-logs.view')
-                        <li class="nav-item"><a href="{{ route('super.audit-logs.index') }}" class="nav-link {{ request()->routeIs('super.audit-logs.*') ? 'active' : '' }}"><i class="link-icon" data-feather="activity"></i><span class="link-title">{{ __('ui.nav.audit_logs') }}</span></a></li>
-                    @endcan
                     @can('inventory-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.production-plan.index') }}" class="nav-link {{ request()->routeIs('super.reports.production-plan.*') ? 'active' : '' }}"><i class="link-icon" data-feather="calendar"></i><span class="link-title">{{ __('ui.report_menu.production_plan') }}</span></a></li>
                     @endcan
@@ -337,6 +303,60 @@
                     @can('inventory-report.view')
                         <li class="nav-item"><a href="{{ route('super.reports.finished-goods-return.index') }}" class="nav-link {{ request()->routeIs('super.reports.finished-goods-return.*') ? 'active' : '' }}"><i class="link-icon" data-feather="rotate-ccw"></i><span class="link-title">{{ __('ui.report_menu.finished_goods_return') }}</span></a></li>
                     @endcan
+                    @can('purchase-report.view')
+                        <li class="nav-item"><a href="{{ route('super.reports.purchase.index') }}" class="nav-link {{ request()->routeIs('super.reports.purchase.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-cart"></i><span class="link-title">{{ __('ui.nav.purchase_report') }}</span></a></li>
+                    @endcan
+                </x-sidebar-group>
+            @endcanany
+
+            <li class="nav-item nav-category" data-sidebar-section>BC</li>
+            @canany(['bc23.view','bc262.view','bc27.view','bc40.view','bc20.view'])
+                <x-sidebar-group :label="__('bc23.group')" icon="download">
+                    @can('bc23.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-in.bc23.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc23.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.3</span></a></li>
+                    @endcan
+                    @can('bc262.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-in.bc262.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc262.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.6.2</span></a></li>
+                    @endcan
+                    @can('bc27.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-in.bc27.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc27.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc27.menu') }}</span></a></li>
+                    @endcan
+                    @can('bc40.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-in.bc40.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc40.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc40.menu') }}</span></a></li>
+                    @endcan
+                    @can('bc20.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-in.bc20.index') }}" class="nav-link {{ request()->routeIs('super.bc-in.bc20.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">{{ __('bc20.menu') }}</span></a></li>
+                    @endcan
+                </x-sidebar-group>
+            @endcanany
+
+            @canany(['bc30.view','bc261.view','bc27out.view','bc41.view','bc25.view'])
+                <x-sidebar-group label="BC Out" icon="upload">
+                    @can('bc30.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-out.bc30.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc30.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 3.0</span></a></li>
+                    @endcan
+                    @can('bc261.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-out.bc261.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc261.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.6.1 Out</span></a></li>
+                    @endcan
+                    @can('bc27out.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-out.bc27out.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc27out.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.7 Out</span></a></li>
+                    @endcan
+                    @can('bc41.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-out.bc41.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc41.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 4.1 Out</span></a></li>
+                    @endcan
+                    @can('bc25.view')
+                        <li class="nav-item"><a href="{{ route('super.bc-out.bc25.index') }}" class="nav-link {{ request()->routeIs('super.bc-out.bc25.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.5 Out</span></a></li>
+                    @endcan
+                </x-sidebar-group>
+            @endcanany
+
+            @canany(['scrap-receipts.update', 'scrap-issues.update'])
+                <li class="nav-item"><a href="{{ route('super.scrap-bc24.index') }}" class="nav-link {{ request()->routeIs('super.scrap-bc24.*') ? 'active' : '' }}"><i class="link-icon" data-feather="file-text"></i><span class="link-title">BC 2.4</span></a></li>
+            @endcanany
+
+            @canany(['purchase-report.view', 'inventory-report.view', 'bc-reports.view'])
+                <x-sidebar-group :label="__('ui.report_menu.bc')" icon="file-text">
+                    @include('super.reports.partials.kite-sidebar')
                 </x-sidebar-group>
             @endcanany
 
@@ -358,12 +378,6 @@
                     @endcan
                 </x-sidebar-group>
             @endcanany
-
-            @can('purchase-report.view')
-                <x-sidebar-group :label="__('ui.report_menu.operational')" icon="bar-chart-2">
-                    <li class="nav-item"><a href="{{ route('super.reports.purchase.index') }}" class="nav-link {{ request()->routeIs('super.reports.purchase.*') ? 'active' : '' }}"><i class="link-icon" data-feather="shopping-cart"></i><span class="link-title">{{ __('ui.nav.purchase_report') }}</span></a></li>
-                </x-sidebar-group>
-            @endcan
 
             @canany(['chart-of-accounts.view', 'journal.view', 'account-payable.view', 'customer-invoice.view', 'customer-receivable-account.view', 'customer-advance.view', 'supplier-advance.view', 'supplier-payable-account.view', 'cash-bank.view', 'cash-bank-report.view', 'profit-loss.view', 'accounting-period.close', 'opening-balance.post', 'exchange-rate.view', 'tax-rate.view', 'outgoing-tax-invoice.view', 'incoming-tax-invoice.view', 'tax-register-report.view', 'fixed-asset.view', 'production-material-cost.view', 'general-purchase-order.view', 'direct-purchase.view'])
                 <x-sidebar-group :label="__('ui.nav.accounting')" icon="book-open">
@@ -448,12 +462,17 @@
                 </x-sidebar-group>
             @endcanany
 
+            @can('audit-logs.view')
+                <x-sidebar-group :label="__('ui.nav.logs')" icon="activity">
+                    <li class="nav-item"><a href="{{ route('super.audit-logs.index') }}" class="nav-link {{ request()->routeIs('super.audit-logs.*') ? 'active' : '' }}"><i class="link-icon" data-feather="activity"></i><span class="link-title">{{ __('ui.nav.audit_logs') }}</span></a></li>
+                </x-sidebar-group>
+            @endcan
+
             @endif
         </ul>
     </div>
 </nav>
 
-@push('scripts')
 <script>
 (() => {
     const input = document.getElementById('sidebar-menu-search');
@@ -538,7 +557,7 @@
         }
     });
 
-    requestAnimationFrame(() => {
+    function restoreSidebarPosition() {
         try {
             const savedScroll = sessionStorage.getItem(scrollKey);
             if (savedScroll !== null) sidebarBody.scrollTop = Number(savedScroll) || 0;
@@ -555,11 +574,12 @@
         } else if (link.bottom > viewport.bottom) {
             sidebarBody.scrollTop += link.bottom - viewport.bottom;
         }
-    });
+    }
+
+    restoreSidebarPosition();
 
     input.addEventListener('input', filter);
     function clear() { input.value = ''; filter(); input.focus(); }
     input.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
 })();
 </script>
-@endpush

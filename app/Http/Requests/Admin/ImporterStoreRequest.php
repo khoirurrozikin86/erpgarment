@@ -2,11 +2,20 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class ImporterStoreRequest extends FormRequest
+class ImporterStoreRequest extends LocalizedFormRequest
 {
     public function authorize(): bool { return true; }
+
+    public function attributes(): array
+    {
+        return [
+            'tax_number' => __('ui.master.tax_number'),
+            'name' => __('ui.common.name'),
+            'address' => __('ui.common.address'),
+            'is_active' => __('ui.common.status'),
+            'apip' => 'APIP',
+        ];
+    }
 
     public function rules(): array
     {

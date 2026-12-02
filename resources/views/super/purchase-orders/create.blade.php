@@ -42,9 +42,15 @@
                         </div>
                         <div class="col-lg-6">
                             <div class="row g-2 align-items-center mb-2">
+                                <label for="po_order_date" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.common.po_date') }}</label>
+                                <div class="col-md-8">
+                                    <input type="date" class="form-control form-control-sm" id="po_order_date" name="order_date" value="{{ now()->toDateString() }}" required>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-center mb-2">
                                 <label for="po_expected_delivery" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.workflow.expected_delivery_date') }}</label>
                                 <div class="col-md-8">
-                                    <input type="date" class="form-control form-control-sm" id="po_expected_delivery" name="expected_delivery_at" min="{{ now()->toDateString() }}">
+                                    <input type="date" class="form-control form-control-sm" id="po_expected_delivery" name="expected_delivery_at">
                                 </div>
                             </div>
                             <div class="row g-2 align-items-center mb-2">
@@ -106,6 +112,7 @@
             const pickerModal = bootstrap.Modal.getOrCreateInstance(pickerElement);
             const money = value => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value || 0));
             const table = $('#eligible-purchase-requests').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 processing: true, serverSide: true, responsive: true,
                 ajax: @json(route('super.purchase-orders.eligible')),
                 columns: [

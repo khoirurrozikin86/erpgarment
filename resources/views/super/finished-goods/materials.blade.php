@@ -19,7 +19,7 @@
 
     <div class="card">
         <div class="card-header bg-white">
-            <h5 class="mb-1">{{ $order->outputProduct?->code ?? '—' }} · {{ $order->outputProduct?->variant_display_name ?? '—' }}</h5>
+            <h5 class="mb-1">{{ $order->outputProduct?->code ?? '—' }} · {{ $order->outputProduct?->name ?? '—' }}</h5>
             <div class="small text-muted">
                 {{ $entry->finished_goods_number }} · {{ $entry->processed_at?->format('d/m/Y') ?? '—' }}
                 · {{ __('ui.finished_goods.mo') }} {{ $order->number }}

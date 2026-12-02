@@ -101,6 +101,7 @@
                 const table = $(tableSelector).DataTable({
                     processing: true,
                     serverSide: true,
+                    language: @include('admin.partials.datatable-language'),
                     ajax: @json(route('super.exporters.dt')),
                     columns: [
                         {

@@ -2,34 +2,34 @@
 @include('super.boms.partials.feedback')
 @section('title', __('ui.workflow.bom_title'))
 @section('breadcrumb')
-<nav class="page-breadcrumb"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="{{ route('super.boms.index') }}">{{ __('ui.workflow.bom_title') }}</a></li><li class="breadcrumb-item active">Detail Material</li></ol></nav>
+<nav class="page-breadcrumb"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="{{ route('super.boms.index') }}">{{ __('ui.workflow.bom_title') }}</a></li><li class="breadcrumb-item active">{{ __('ppic.material_details') }}</li></ol></nav>
 @endsection
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div><h4 class="page-title mb-1">Rincian BOM</h4><p class="text-muted mb-0">{{ $product->style_code }} · {{ $product->code }} — {{ $product->name }}</p></div>
+    <div><h4 class="page-title mb-1">{{ __('ppic.bom_details') }}</h4><p class="text-muted mb-0">{{ $product->style_code }} · {{ $product->code }} — {{ $product->name }}</p></div>
     <div class="d-flex gap-2">
-        @if($bills->isNotEmpty())@can('boms.update')<a href="{{ route('super.boms.edit', $bills->first()) }}" class="btn btn-sm btn-outline-primary">Edit BOM</a>@endcan @endif
-        <a href="{{ route('super.boms.index') }}" class="btn btn-sm btn-light border">Kembali</a>
+        @if($bills->isNotEmpty())@can('boms.update')<a href="{{ route('super.boms.edit', $bills->first()) }}" class="btn btn-sm btn-outline-primary">{{ __('ui.workflow.bom_edit') }}</a>@endcan @endif
+        <a href="{{ route('super.boms.index') }}" class="btn btn-sm btn-light border">{{ __('ui.common.back') }}</a>
     </div>
 </div>
 @forelse($bills as $bom)
 <div class="card border-0 shadow-sm bom-card mb-3">
-    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3"><div><h6 class="mb-0">{{ $bom->number }} · {{ $product->style_code }} · {{ $product->code }}</h6><small class="text-muted">{{ $product->name }} · {{ __('variants.bom_type_'.$bom->bom_type) }}</small></div><span class="badge rounded-pill text-bg-light">{{ $bom->items->count() }} material</span></div>
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3"><div><h6 class="mb-0">{{ $bom->number }} · {{ $product->style_code }} · {{ $product->code }}</h6><small class="text-muted">{{ $product->name }} · {{ __('variants.bom_type_'.$bom->bom_type) }}</small></div><span class="badge rounded-pill text-bg-light">{{ __('ppic.material_count', ['count' => $bom->items->count()]) }}</span></div>
     <div class="card-body"><div class="table-responsive">
         <table class="table table-hover align-middle w-100 bom-detail-table mb-0">
-            <thead class="table-light"><tr><th>No</th><th>Aksi</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>Name Material/Support</th><th>Unit</th><th>{{ __('variants.applies_color') }}</th><th>{{ __('variants.applies_size') }}</th><th>Consumption/PCS</th><th>Span</th><th>Scrap (%)</th><th>User</th></tr></thead>
+            <thead class="table-light"><tr><th>{{ __('ui.common.no') }}</th><th>{{ __('ui.common.action') }}</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('ui.common.item_name') }}</th><th>{{ __('ui.common.unit') }}</th><th>{{ __('variants.applies_color') }}</th><th>{{ __('variants.applies_size') }}</th><th>{{ __('ppic.consumption_per_piece') }}</th><th>{{ __('ppic.span') }}</th><th>{{ __('ppic.scrap_percent') }}</th><th>{{ __('ui.common.recorded_by') }}</th></tr></thead>
             <tbody>
             @foreach($bom->items as $item)
                 <tr><td></td><td class="text-nowrap">
-                    @can('boms.update')<a class="btn btn-sm btn-outline-primary bom-action" href="{{ route('super.boms.edit', $bom) }}" title="Edit rincian">Edit</a>@endcan
-                    @can('boms.delete')<form method="POST" action="{{ route('super.boms.items.destroy', [$bom, $item]) }}" class="d-inline bom-delete-form" data-confirm="{{ __('variants.bom_item_delete_confirm') }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger bom-action" type="submit">Hapus</button></form>@endcan
+                    @can('boms.update')<a class="btn btn-sm btn-outline-primary bom-action" href="{{ route('super.boms.edit', $bom) }}" title="{{ __('ui.common.edit') }}">{{ __('ui.common.edit') }}</a>@endcan
+                    @can('boms.delete')<form method="POST" action="{{ route('super.boms.items.destroy', [$bom, $item]) }}" class="d-inline bom-delete-form" data-confirm="{{ __('variants.bom_item_delete_confirm') }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger bom-action" type="submit">{{ __('ui.common.delete') }}</button></form>@endcan
                 </td><td>{{ $item->product?->parentProduct?->code ?? $item->product?->code ?? '—' }}</td><td>{{ $item->product?->parent_product_id ? $item->product->code : '—' }}</td><td>{{ $item->product?->variant_display_name }}</td><td>{{ $item->product?->unit?->symbol ?: $item->product?->unit?->name ?: '—' }}</td><td>{{ $item->applies_to_color ?: __('variants.all') }}</td><td>{{ $item->applies_to_size ?: __('variants.all') }}</td><td>{{ \App\Support\DisplayNumber::format((float) $item->quantity, 4) }}</td><td>{{ \App\Support\DisplayNumber::format((float) $item->span, 4) }}</td><td>{{ \App\Support\DisplayNumber::format((float) $item->wastage_percent, 3) }}</td><td>{{ $bom->creator?->name ?: '—' }}</td></tr>
             @endforeach
             </tbody>
         </table>
     </div></div>
 </div>
-@empty<div class="card border-0 shadow-sm"><div class="card-body text-center text-muted py-5">BOM untuk item ini belum diinput.</div></div>@endforelse
+@empty<div class="card border-0 shadow-sm"><div class="card-body text-center text-muted py-5">{{ __('ppic.no_bom_for_item') }}</div></div>@endforelse
 @endsection
 @push('styles')
 <style>
@@ -48,6 +48,7 @@
 $(function () {
     $('.bom-detail-table').each(function () {
         const table = $(this).DataTable({
+            language: @include('admin.partials.datatable-language'),
             pageLength: 10, lengthMenu: [5, 10, 50, 100], order: [[2, 'asc']],
             columnDefs: [{ targets: [0, 1], orderable: false, searchable: false }],
             drawCallback: function () {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $materialRequest->number }}</title>
@@ -32,9 +32,9 @@
     </div>
 
     <table class="meta">
-        <tr><td class="label">{{ __('ui.common.requester') }}</td><td>{{ $materialRequest->requester?->name ?? 'User dihapus' }}</td><td class="label">{{ __('ui.common.request_date') }}</td><td>{{ $materialRequest->created_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
+        <tr><td class="label">{{ __('ui.common.requester') }}</td><td>{{ $materialRequest->requester?->name ?? __('ui.workflow.deleted_user') }}</td><td class="label">{{ __('ui.common.request_date') }}</td><td>{{ ($materialRequest->document_date ?? $materialRequest->created_at)?->format('d/m/Y') ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.common.department') }}</td><td>{{ $materialRequest->department ?: '—' }}</td><td class="label">{{ __('ui.common.needed_date') }}</td><td>{{ $materialRequest->needed_at?->format('d/m/Y') ?? '—' }}</td></tr>
-        <tr><td class="label">{{ __('ui.common.approval_status') }}</td><td>{{ ['pending' => 'Menunggu Approval', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$materialRequest->status] ?? $materialRequest->status }}</td><td class="label">{{ __('ui.common.purchasing_progress') }}</td><td>{{ ['not_processed' => 'Belum Diproses', 'partially_processed' => 'Sebagian Dialokasikan ke PR', 'processed' => 'Seluruh Kebutuhan Dialokasikan ke PR'][$materialRequest->purchase_status] ?? '—' }}</td></tr>
+        <tr><td class="label">{{ __('ui.common.approval_status') }}</td><td>{{ ['pending' => __('ui.workflow.approval_pending'), 'approved' => __('ui.workflow.approval_approved'), 'rejected' => __('ui.workflow.approval_rejected')][$materialRequest->status] ?? $materialRequest->status }}</td><td class="label">{{ __('ui.common.purchasing_progress') }}</td><td>{{ ['not_processed' => __('ui.workflow.purchasing_not_processed'), 'partially_processed' => __('ui.workflow.purchasing_partially_processed'), 'processed' => __('ui.workflow.purchasing_fully_processed')][$materialRequest->purchase_status] ?? '—' }}</td></tr>
         @if ($materialRequest->bom_version)
             <tr><td class="label">{{ __('ui.workflow.bom_used') }}</td><td>{{ $materialRequest->billOfMaterial?->number ?? 'BOM '.$materialRequest->bom_version }}{{ $materialRequest->billOfMaterial ? ' — '.__('variants.bom_type_'.$materialRequest->billOfMaterial->bom_type) : '' }}</td><td class="label">{{ __('ui.workflow.material_order') }}</td><td>{{ $materialRequest->productionOrder?->number ?? '—' }} · {{ $materialRequest->outputProduct?->variant_display_name ?? '—' }} × {{ \App\Support\DisplayNumber::format((float) $materialRequest->production_quantity, 4) }}</td></tr>
         @endif
@@ -70,9 +70,9 @@
         </table>
     @endif
 
-    <div class="section-title">Barang yang Diminta</div>
+    <div class="section-title">{{ __('ppic.requested_items') }}</div>
     <table class="items">
-        <thead><tr><th class="center" style="width:32px">{{ __('ui.common.no') }}</th><th style="width:90px">{{ __('ui.common.code') }}</th><th>{{ __('ui.common.item_name') }}</th><th class="size">Size</th><th class="color">Color</th><th class="right" style="width:85px">{{ __('ui.common.quantity') }}</th><th style="width:55px">{{ __('ui.common.unit') }}</th><th>{{ __('ui.common.notes') }}</th></tr></thead>
+        <thead><tr><th class="center" style="width:32px">{{ __('ui.common.no') }}</th><th style="width:90px">{{ __('ui.common.code') }}</th><th>{{ __('ui.common.item_name') }}</th><th class="size">{{ __('ui.workflow.size') }}</th><th class="color">{{ __('ui.workflow.color') }}</th><th class="right" style="width:85px">{{ __('ui.common.quantity') }}</th><th style="width:55px">{{ __('ui.common.unit') }}</th><th>{{ __('ui.common.notes') }}</th></tr></thead>
         <tbody>
             @forelse ($pdfItems as $item)
                 <tr>
@@ -98,7 +98,7 @@
     @endif
 
     <table class="signatures">
-        <tr><td>{{ __('ui.common.requester') }}<div class="sign-line"></div>{{ $materialRequest->requester?->name ?? '—' }}</td><td>Persetujuan<div class="sign-line"></div>{{ $materialRequest->reviewer?->name ?? ' ' }}</td></tr>
+        <tr><td>{{ __('ui.common.requester') }}<div class="sign-line"></div>{{ $materialRequest->requester?->name ?? '—' }}</td><td>{{ __('ui.workflow.approval') }}<div class="sign-line"></div>{{ $materialRequest->reviewer?->name ?? ' ' }}</td></tr>
     </table>
     <div class="footer">Dicetak pada {{ now()->format('d/m/Y H:i') }}.</div>
 </body>

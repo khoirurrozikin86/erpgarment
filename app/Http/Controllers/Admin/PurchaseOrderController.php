@@ -10,7 +10,7 @@ use App\Exports\PurchaseOrdersExport;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +30,7 @@ class PurchaseOrderController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
@@ -61,7 +61,7 @@ class PurchaseOrderController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
@@ -166,7 +166,9 @@ class PurchaseOrderController extends Controller
     {
         $data = $request->validate([
             'purchase_request_id' => ['required', 'integer', 'exists:purchase_requests,id'],
-            'expected_delivery_at' => ['nullable', 'date', 'after_or_equal:today'],
+            'order_date' => ['nullable', 'date_format:Y-m-d'],
+            'expected_delivery_at' => ['nullable', 'date_format:Y-m-d',
+                'after_or_equal:'.($request->filled('order_date') ? 'order_date' : 'today')],
             'payment_terms' => ['nullable', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
@@ -261,7 +263,7 @@ class PurchaseOrderController extends Controller
             ...$branding->data(),
             'purchaseOrder' => $purchaseOrder,
         ];
-        return Pdf::loadView('super.purchase-orders.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-orders.pdf', $viewData)
             ->setPaper('a4')
             ->stream($this->pdfFilename($purchaseOrder->number));
     }
@@ -273,7 +275,7 @@ class PurchaseOrderController extends Controller
             ...$branding->data(),
             'purchaseOrder' => $purchaseOrder,
         ];
-        return Pdf::loadView('super.purchase-orders.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-orders.pdf', $viewData)
             ->setPaper('a4')
             ->download($this->pdfFilename($purchaseOrder->number));
     }

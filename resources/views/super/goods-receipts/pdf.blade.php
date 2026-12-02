@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $receipt->number }}</title>
@@ -26,7 +26,7 @@
     @include('super.documents.partials.company-pdf-header', ['company' => $company, 'companyLogoDataUri' => $companyLogoDataUri])
     <div class="header">
         <h1>{{ __('ui.common.goods_receipt') }}</h1>
-        <div class="muted">Bukti penerimaan barang dari supplier</div>
+        <div class="muted">{{ __('operations.receipt_description') }}</div>
         <div class="document-no">{{ $receipt->number }}</div>
     </div>
 
@@ -43,7 +43,7 @@
     </table>
 
     <table class="items">
-        <thead><tr><th class="center" style="width:3%">{{ __('ui.common.no') }}</th><th style="width:11%">{{ __('ui.common.code') }}</th><th style="width:21%">{{ __('ui.common.item_name') }}</th><th style="width:8%">{{ __('ui.workflow.color') }}</th><th style="width:6%">{{ __('ui.workflow.size') }}</th><th style="width:12%">{{ __('ui.workflow.lot_roll') }}</th><th class="right" style="width:10%">Jumlah Diterima</th><th style="width:5%">{{ __('ui.common.unit') }}</th><th class="right" style="width:11%">{{ __('ui.common.unit_price') }}</th><th class="right" style="width:13%">{{ __('ui.common.subtotal') }}</th></tr></thead>
+        <thead><tr><th class="center" style="width:3%">{{ __('ui.common.no') }}</th><th style="width:11%">{{ __('ui.common.code') }}</th><th style="width:21%">{{ __('ui.common.item_name') }}</th><th style="width:8%">{{ __('ui.workflow.color') }}</th><th style="width:6%">{{ __('ui.workflow.size') }}</th><th style="width:12%">{{ __('ui.workflow.lot_roll') }}</th><th class="right" style="width:10%">{{ __('operations.received_quantity') }}</th><th style="width:5%">{{ __('ui.common.unit') }}</th><th class="right" style="width:11%">{{ __('ui.common.unit_price') }}</th><th class="right" style="width:13%">{{ __('ui.common.subtotal') }}</th></tr></thead>
         <tbody>
             @forelse ($receipt->items as $item)
                 <tr>
@@ -59,7 +59,7 @@
                     <td class="right">{{ $receipt->currency ?: '' }} {{ \App\Support\DisplayNumber::format((float) $item->line_total, 2) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="10" class="center">Tidak ada rincian penerimaan.</td></tr>
+                <tr><td colspan="10" class="center">{{ __('operations.empty_receipt') }}</td></tr>
             @endforelse
         </tbody>
     </table>

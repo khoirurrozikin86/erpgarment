@@ -29,17 +29,17 @@ class CreatePurchaseRequestAction
                 ->findOrFail($data->materialRequestId);
 
             if ($materialRequest->status !== 'approved') {
-                throw ValidationException::withMessages(['material_request_id' => 'Material Request harus disetujui sebelum dibuatkan Purchase Request.']);
+                throw ValidationException::withMessages(['material_request_id' => __('ppic.mr_approval_required')]);
             }
             $supplier = Supplier::query()->where('is_active', true)->find($data->supplierId);
             if (!$supplier) {
-                throw ValidationException::withMessages(['supplier_id' => 'Supplier tidak aktif atau tidak ditemukan.']);
+                throw ValidationException::withMessages(['supplier_id' => __('ppic.supplier_unavailable')]);
             }
 
             $sourceItems = $materialRequest->items->keyBy('id');
             $submittedItems = collect($data->items)->keyBy(fn ($item) => (int) $item['material_request_item_id']);
             if ($submittedItems->isEmpty()) {
-                throw ValidationException::withMessages(['items' => 'Pilih setidaknya satu barang untuk Purchase Request.']);
+                throw ValidationException::withMessages(['items' => __('ui.workflow.choose_at_least_one_item')]);
             }
             $reservedQuantities = PurchaseRequestItem::query()
                 ->whereIn('material_request_item_id', $sourceItems->keys())
@@ -49,7 +49,7 @@ class CreatePurchaseRequestAction
                 ->pluck('allocated_quantity', 'material_request_item_id');
             foreach ($submittedItems as $sourceItemId => $submittedItem) {
                 if (!$sourceItems->has($sourceItemId)) {
-                    throw ValidationException::withMessages(['items' => 'Barang Purchase Request harus berasal dari Material Request yang dipilih.']);
+                    throw ValidationException::withMessages(['items' => __('ppic.pr_item_source')]);
                 }
                 $requestedQuantity = (float) $sourceItems[$sourceItemId]->quantity;
                 $alreadyAllocated = (float) ($reservedQuantities[$sourceItemId] ?? 0);
@@ -57,7 +57,7 @@ class CreatePurchaseRequestAction
                 $quantity = (float) $submittedItem['quantity'];
                 if ($quantity <= 0 || $quantity - $availableQuantity > 0.0000001) {
                     throw ValidationException::withMessages([
-                        "items.{$sourceItemId}.quantity" => "Jumlah melebihi sisa kebutuhan Material Request (sisa: {$availableQuantity}).",
+                        "items.{$sourceItemId}.quantity" => __('ppic.pr_contingent_quantity', ['available' => $availableQuantity]),
                     ]);
                 }
             }
@@ -68,6 +68,7 @@ class CreatePurchaseRequestAction
                 'material_request_id' => $materialRequest->id,
                 'supplier_id' => $supplier->id,
                 'requested_by' => $userId,
+                'document_date' => $data->documentDate ?? today()->toDateString(),
                 'notes' => $data->notes,
                 'status' => 'pending',
                 'total_amount' => 0,

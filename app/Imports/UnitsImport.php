@@ -44,6 +44,35 @@ class UnitsImport implements ToCollection, WithHeadingRow, WithValidation, Skips
         ];
     }
 
+    public function customValidationAttributes(): array
+    {
+        return [
+            'kode_satuan' => __('ui.common.code'),
+            'nama_satuan' => __('ui.common.name'),
+            'deskripsi' => __('ui.common.description'),
+            'simbol' => __('ui.master.symbol'),
+            'status' => __('ui.common.status'),
+        ];
+    }
+
+    public function customValidationMessages(): array
+    {
+        return [
+            'kode_satuan.required' => __('master_validation.validation.required'),
+            'kode_satuan.string' => __('master_validation.validation.string'),
+            'kode_satuan.max' => __('master_validation.validation.max'),
+            'kode_satuan.distinct' => __('master_validation.validation.distinct'),
+            'kode_satuan.unique' => __('master_validation.validation.unique'),
+            'nama_satuan.required' => __('master_validation.validation.required'),
+            'nama_satuan.string' => __('master_validation.validation.string'),
+            'nama_satuan.max' => __('master_validation.validation.max'),
+            'deskripsi.string' => __('master_validation.validation.string'),
+            'simbol.string' => __('master_validation.validation.string'),
+            'simbol.max' => __('master_validation.validation.max'),
+            'status.in' => __('master_validation.validation.in'),
+        ];
+    }
+
     private function nullableString(mixed $value): ?string
     {
         $value = trim((string) ($value ?? ''));

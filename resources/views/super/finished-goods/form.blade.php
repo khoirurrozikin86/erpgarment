@@ -71,7 +71,7 @@
 <h6 class="text-primary mb-3">{{ __('ui.common.item_details') }}</h6>
                     @foreach ([
                         'finishedCode' => [__('ui.finished_goods.item_code'), $product?->code],
-                        'finishedName' => [__('ui.finished_goods.item_name'), $product?->variant_display_name],
+                        'finishedName' => [__('ui.finished_goods.item_name'), $product?->name],
                         'finishedUnit' => [__('ui.finished_goods.unit'), $product?->unit?->symbol ?: $product?->unit?->name],
                         'finishedAvailable' => [__('ui.finished_goods.available_from_packing'), $available],
                     ] as $id => [$label, $value])

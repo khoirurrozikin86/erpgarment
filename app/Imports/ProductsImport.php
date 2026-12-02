@@ -76,10 +76,10 @@ class ProductsImport implements ToCollection, WithHeadingRow, WithValidation, Sk
                 }
 
                 if ($categoryName !== null && ! $category) {
-                    throw new \RuntimeException("Kategori '{$categoryName}' pada baris {$rowNumber} tidak ditemukan.");
+                    throw new \RuntimeException(__('ppic.import_category_missing', ['name' => $categoryName, 'row' => $rowNumber]));
                 }
                 if ($unitName !== null && ! $unit) {
-                    throw new \RuntimeException("Satuan '{$unitName}' pada baris {$rowNumber} tidak ditemukan.");
+                    throw new \RuntimeException(__('ppic.import_unit_missing', ['name' => $unitName, 'row' => $rowNumber]));
                 }
 
                 $this->service->create([

@@ -47,7 +47,7 @@
 <h6 class="text-primary mb-3">{{ __('ui.common.item_details') }}</h6>
 <div class="row gx-lg-5 gy-2"><div class="col-lg-6">
                 @foreach ([
-                    'packingProduct' => [__('ui.packing.product_code'), $product ? $order->stageProductCode('packing').' — '.$product->variant_display_name : null],
+                    'packingProduct' => [__('ui.packing.product_code'), $product ? $order->stageProductCode('packing').' — '.$product->name : null],
                     'packingStyle' => [__('ui.packing.style'), $order?->model_style],
                     'packingUnit' => [__('ui.packing.unit'), $product?->unit?->symbol ?: $product?->unit?->name],
                     'packingPoBuyer' => [__('ui.packing.po_buyer'), $order?->buyer_po_number],

@@ -18,7 +18,7 @@ use App\Models\CustomerInvoiceReceipt;
 use App\Models\CustomerAdvanceAllocation;
 use App\Models\GoodsSentNote;
 use App\Models\Product;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -150,7 +150,7 @@ class CustomerInvoiceController extends Controller
     public function show(Request $request, int $invoice, CompanyContext $company, ReceiveCustomerInvoicePaymentAction $payments, CustomerAdvanceService $advances): View
     {
         $invoice = CustomerInvoice::query()->where('company_id', $company->id())
-            ->with(['customer', 'shipment', 'journal', 'lines', 'receipts' => fn ($query) => $query
+            ->with(['customer', 'shipment', 'journal', 'lines.product', 'lines.shipmentItem.productionOrder', 'lines.shipmentItem.product', 'receipts' => fn ($query) => $query
                 ->with('account:id,code,name')->orderByDesc('payment_date')->orderByDesc('id'),
                 'advanceAllocations.advance'])->findOrFail($invoice);
         $paid = round($invoice->receipts->sum('amount'), 2);
@@ -186,10 +186,10 @@ class CustomerInvoiceController extends Controller
     public function pdf(int $invoice, CompanyContext $company, CompanyPdfBrandingService $branding): Response
     {
         $invoice = CustomerInvoice::query()->where('company_id', $company->id())
-            ->with(['customer', 'shipment', 'lines'])->findOrFail($invoice);
+            ->with(['customer', 'shipment', 'lines.product', 'lines.shipmentItem.productionOrder', 'lines.shipmentItem.product'])->findOrFail($invoice);
         $filename = (Str::slug($invoice->number) ?: 'invoice-' . $invoice->id) . '.pdf';
 
-        return Pdf::loadView('super.customer-invoices.pdf', [...$branding->data(), 'invoice' => $invoice])
+        return app(PrintableDocumentPdf::class)->loadView('super.customer-invoices.pdf', [...$branding->data(), 'invoice' => $invoice])
             ->setPaper('a4')
             ->stream($filename);
     }

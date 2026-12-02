@@ -473,6 +473,7 @@ Route::middleware(['auth'])
         Route::prefix('cutting')->name('cutting.')->group(function () {
             Route::middleware('permission:cutting.view')->get('/', [CuttingController::class,'index'])->name('index');
             Route::middleware('permission:cutting.view')->get('/dt', [CuttingController::class,'dt'])->name('dt');
+            Route::middleware('permission:cutting.view')->get('/variant-summary', [CuttingController::class, 'variantSummary'])->name('variant-summary');
             Route::middleware('permission:cutting.view')->get('/export', [CuttingController::class,'export'])->name('export');
             Route::middleware('permission:cutting.create')->get('/create', [CuttingController::class,'create'])->name('create');
             Route::middleware('permission:cutting.create')->get('/number-preview', [CuttingController::class,'preview'])->name('number-preview');
@@ -517,6 +518,7 @@ Route::middleware(['auth'])
         Route::prefix('finished-goods')->name('finished-goods.')->group(function () {
             Route::middleware('permission:finished-goods.view')->get('/', [FinishedGoodsController::class, 'index'])->name('index');
             Route::middleware('permission:finished-goods.view')->get('/dt', [FinishedGoodsController::class, 'dt'])->name('dt');
+            Route::middleware('permission:finished-goods.view')->get('/summary/dt', [FinishedGoodsController::class, 'summaryDt'])->name('summary.dt');
             Route::middleware('permission:finished-goods.view')->get('/export', [FinishedGoodsController::class, 'export'])->name('export');
             Route::middleware('permission:finished-goods.create')->get('/create', [FinishedGoodsController::class, 'create'])->name('create');
             Route::middleware('permission:finished-goods.update')->get('/{entry}/edit', [FinishedGoodsController::class, 'edit'])->name('edit');
@@ -531,6 +533,7 @@ Route::middleware(['auth'])
         Route::prefix('goods-sent-notes')->name('goods-sent-notes.')->group(function () {
             Route::middleware('permission:goods-sent-notes.view')->get('/', [GoodsSentNoteController::class, 'index'])->name('index');
             Route::middleware('permission:goods-sent-notes.view')->get('/dt', [GoodsSentNoteController::class, 'dt'])->name('dt');
+            Route::middleware('permission:goods-sent-notes.view')->get('/summary/dt', [GoodsSentNoteController::class, 'summaryDt'])->name('summary.dt');
             Route::middleware('permission:goods-sent-notes.view')->get('/export', [GoodsSentNoteController::class, 'export'])->name('export');
             Route::middleware('permission:goods-sent-notes.create')->get('/number-preview', [GoodsSentNoteController::class, 'preview'])->name('number-preview');
             Route::middleware('permission:goods-sent-notes.create')->get('/orders/dt', [GoodsSentNoteController::class, 'ordersDt'])->name('orders.dt');
@@ -777,6 +780,22 @@ Route::middleware(['auth'])
         Route::post('/accounting-periods/{closure}/reopen', [AccountingPeriodController::class, 'reopen'])
             ->whereNumber('closure')->middleware(['role:super_admin', 'permission:accounting-period.reopen'])->name('accounting-periods.reopen');
         Route::middleware('permission:profit-loss.view')->get('/profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
+        Route::get('reports/kite/{report}', \App\Http\Controllers\Admin\KiteInventoryReportController::class)
+            ->name('reports.kite.index');
+
+        foreach ([
+            'pemasukan-bahan-baku' => [\App\Http\Controllers\Admin\IncomingGoodsReportController::class, 'purchase-report.view'],
+            'pengeluaran-hasil-produksi' => [\App\Http\Controllers\Admin\OutgoingGoodsReportController::class, 'inventory-report.view'],
+        ] as $report => [$controller, $permission]) {
+            Route::prefix("reports/kite/{$report}/trace/{product}")
+                ->name("reports.kite.{$report}.")
+                ->middleware("permission:{$permission}|bc-reports.view")
+                ->group(function () use ($controller) {
+                    Route::get('/', [$controller, 'trace'])->whereNumber('product')->name('trace');
+                    Route::get('/results', [$controller, 'trace'])->whereNumber('product')->name('trace.results');
+                });
+        }
+
         Route::prefix('reports/wip-position')->name('reports.wip-position.')->middleware('permission:inventory-report.view|bc-reports.view')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'index'])->name('index');
             Route::get('/export', [\App\Http\Controllers\Admin\WipPositionReportController::class, 'export'])->middleware('permission:inventory-report.view')->name('export');
@@ -965,6 +984,10 @@ Route::middleware(['auth'])
             Route::middleware('permission:wip-issues.update')->put('/{wipIssueLine}', [WipIssueController::class, 'update'])->name('update');
             Route::middleware('permission:wip-issues.delete')->delete('/{wipIssueLine}', [WipIssueController::class, 'destroy'])->name('destroy');
         });
+
+        Route::get('scrap-bc24', [\App\Http\Controllers\Admin\ScrapBc24Controller::class, 'index'])->name('scrap-bc24.index');
+        Route::put('scrap-bc24/{type}/{document}', [\App\Http\Controllers\Admin\ScrapBc24Controller::class, 'update'])
+            ->whereNumber('document')->name('scrap-bc24.update');
 
         Route::prefix('scrap-receipts')->name('scrap-receipts.')->group(function () {
             Route::middleware('permission:scrap-receipts.view')->get('/', [ScrapReceiptController::class, 'index'])->name('index');

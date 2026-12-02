@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'order_source' => 'Sumber Order',
+    'from_mo' => 'Dari MO',
+    'manual_item' => 'Barang Manual',
+    'pick_manual_item' => 'Pilih Barang Manual',
+    'manual' => 'Manual',
+    'all' => 'Semua',
+    'choose_mo_details' => 'Pilih MO untuk memuat detail.',
+    'load_mo' => 'Ambil No MO',
+    'cutting_qty_by_variant' => 'Qty Cutting per Warna / Ukuran',
+    'item_variant_qty' => 'Detail Barang / Style / Warna / Ukuran / Qty',
+    'total_qty' => 'Total Qty',
+    'account_name' => 'Nama Rekening',
+    'receipt_description' => 'Bukti penerimaan barang dari supplier',
+    'received_quantity' => 'Jumlah Diterima',
+    'empty_receipt' => 'Tidak ada rincian penerimaan.',
+    'profit_loss_title' => 'Laporan Laba Rugi',
+    'profit_loss_hint' => 'Berdasarkan jurnal berstatus posted pada periode yang dipilih.',
+    'profit_loss_empty' => 'Belum ada jurnal posted untuk akun pendapatan atau beban pada periode ini.',
+    'total_revenue' => 'Total Pendapatan',
+    'total_expenses' => 'Total Beban',
+    'net_profit_loss' => 'Laba / (Rugi) Bersih',
+    'account_group' => 'Kelompok',
+];

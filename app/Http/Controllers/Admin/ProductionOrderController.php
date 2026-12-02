@@ -77,7 +77,7 @@ class ProductionOrderController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);

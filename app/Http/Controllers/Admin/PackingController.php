@@ -44,11 +44,13 @@ class PackingController extends Controller
     public function dt(Request $r,CompanyContext $company,PackingTableQuery $query):JsonResponse
     {
         $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()
+            ->addColumn('parent_code', fn ($row) => $row->productionOrder?->outputProduct?->parentProduct?->code ?? $row->productionOrder?->outputProduct?->code)
+            ->addColumn('sku', fn ($row) => $row->productionOrder?->outputProduct?->code)
             ->addColumn('number',fn($x)=>$x->packing_number)->addColumn('date',fn($x)=>$x->processed_at?->format('Y-m-d'))
             ->addColumn('mo',fn($x)=>$x->productionOrder?->number)->addColumn('planning',fn($x)=>$x->productionOrder?->no_cbd?:'—')
             ->addColumn('sewing_reception',fn($x)=>$x->productionOrder?->stageEntries->sum('good_quantity')??0)
             ->addColumn('po_buyer',fn($x)=>$x->productionOrder?->buyer_po_number?:'—')->addColumn('style',fn($x)=>$x->productionOrder?->model_style?:'—')
-            ->addColumn('product_code',fn($x)=>$x->productionOrder?->stageProductCode('packing'))->addColumn('product_name',fn($x)=>$x->productionOrder?->outputProduct?->variant_display_name)->addColumn('color', fn ($x) => $x->productionOrder?->outputProduct?->color ?: '—')->addColumn('size', fn ($x) => $x->productionOrder?->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($x) => $x->productionOrder?->planned_quantity ?? 0)
+            ->addColumn('product_code',fn($x)=>$x->productionOrder?->stageProductCode('packing'))->addColumn('product_name',fn($x)=>$x->productionOrder?->outputProduct?->name)->addColumn('color', fn ($x) => $x->productionOrder?->line_color ?: '—')->addColumn('size', fn ($x) => $x->productionOrder?->line_size ?: '—')->addColumn('order_quantity', fn ($x) => $x->productionOrder?->planned_quantity ?? 0)
             ->addColumn('unit',fn($x)=>$x->productionOrder?->outputProduct?->unit?->symbol?:$x->productionOrder?->outputProduct?->unit?->name?:'—')
             ->addColumn('cutting_product_code', fn ($entry) => $entry->productionOrder?->stageProductCode('cutting'))
             ->addColumn('material_code',fn($x)=>$x->materialProduct?->code)->addColumn('material_name',fn($x)=>$x->materialProduct?->name)->addColumn('material_unit',fn($x)=>$x->materialProduct?->unit?->symbol?:$x->materialProduct?->unit?->name?:'—')
@@ -75,6 +77,8 @@ class PackingController extends Controller
             $company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
             $filters['to_date'] ?? now()->toDateString(), 'sewing', 'packing',
         ))
+            ->addColumn('parent_code', fn (ProductionOrder $order) => $order->outputProduct?->parentProduct?->code ?? $order->outputProduct?->code)
+            ->addColumn('sku', fn (ProductionOrder $order) => $order->outputProduct?->code)
             ->addColumn('color', fn (ProductionOrder $order) => $order->line_color ?: '—')
             ->addColumn('size', fn (ProductionOrder $order) => $order->line_size ?: '—')
             ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity), 4))
@@ -88,8 +92,8 @@ class PackingController extends Controller
             ->addColumn('parent_code', fn ($o) => $o->outputProduct?->parentProduct?->code ?? $o->outputProduct?->code ?? '—')
             ->addColumn('sku_code', fn ($o) => $o->outputProduct?->parent_product_id ? $o->outputProduct->code : '—')
             ->addColumn('category_label', fn ($o) => $o->outputProduct?->category?->name ?? '—')
-            ->addColumn('style',fn($o)=>$o->model_style?:'—')->addColumn('product_code',fn($o)=>$o->stageProductCode('packing'))->addColumn('product_name',fn($o)=>$o->outputProduct?->variant_display_name)->addColumn('color', fn ($o) => $o->outputProduct?->color ?: '—')->addColumn('size', fn ($o) => $o->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($o) => $o->planned_quantity ?? 0)->addColumn('unit',fn($o)=>$o->outputProduct?->unit?->symbol?:$o->outputProduct?->unit?->name?:'—')
-            ->addColumn('actions',fn($o)=>'<button type="button" class="btn btn-sm btn-primary btn-select-packing-mo" data-id="'.$o->id.'" data-number="'.e($o->number).'" data-product="'.e($o->stageProductCode('packing').' — '.$o->outputProduct?->variant_display_name).'" data-style="'.e($o->model_style).'" data-po="'.e($o->buyer_po_number).'" data-unit="'.e($o->outputProduct?->unit?->symbol?:$o->outputProduct?->unit?->name).'" data-available="'.e($o->available_sewing_quantity).'">'.e(__('ui.common.select')).'</button>')->rawColumns(['actions'])->toJson();
+            ->addColumn('style',fn($o)=>$o->model_style?:'—')->addColumn('product_code',fn($o)=>$o->stageProductCode('packing'))->addColumn('product_name',fn($o)=>$o->outputProduct?->name)->addColumn('color', fn ($o) => $o->outputProduct?->color ?: '—')->addColumn('size', fn ($o) => $o->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($o) => $o->planned_quantity ?? 0)->addColumn('unit',fn($o)=>$o->outputProduct?->unit?->symbol?:$o->outputProduct?->unit?->name?:'—')
+            ->addColumn('actions',fn($o)=>'<button type="button" class="btn btn-sm btn-primary btn-select-packing-mo" data-id="'.$o->id.'" data-number="'.e($o->number).'" data-product="'.e($o->stageProductCode('packing').' — '.$o->outputProduct?->name).'" data-style="'.e($o->model_style).'" data-po="'.e($o->buyer_po_number).'" data-unit="'.e($o->outputProduct?->unit?->symbol?:$o->outputProduct?->unit?->name).'" data-available="'.e($o->available_sewing_quantity).'">'.e(__('ui.common.select')).'</button>')->rawColumns(['actions'])->toJson();
     }
     public function materialsDt(Request $r,CompanyContext $company):JsonResponse
     {

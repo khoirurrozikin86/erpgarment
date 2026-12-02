@@ -35,7 +35,7 @@
         <thead><tr>
             <th>{{ __('ui.common.no') }}</th><th>{{ __('ui.common.code') }}</th><th>{{ __('ui.master.supplier_name') }}</th>
             <th>{{ __('ui.common.address') }}</th><th>{{ __('ui.common.contact_person') }}</th><th>{{ __('ui.common.phone') }}</th>
-            <th>{{ __('ui.common.email') }}</th><th>Fax</th><th>Negara</th><th>{{ __('ui.common.action') }}</th>
+            <th>{{ __('ui.common.email') }}</th><th>{{ __('ppic.fax') }}</th><th>{{ __('ppic.country') }}</th><th>{{ __('ui.common.action') }}</th>
         </tr></thead>
     </table>
 </div></div></div>
@@ -58,9 +58,9 @@
             <div class="col-12 mb-3"><label for="supplier-address" class="form-label">{{ __('ui.common.address') }}</label><textarea class="form-control" id="supplier-address" rows="2"></textarea></div>
             <div class="col-md-6 mb-3"><label for="supplier-contact-person" class="form-label">{{ __('ui.common.contact_person') }}</label><input type="text" class="form-control" id="supplier-contact-person"></div>
             <div class="col-md-6 mb-3"><label for="supplier-phone" class="form-label">{{ __('ui.common.phone') }}</label><input type="text" class="form-control" id="supplier-phone"></div>
-            <div class="col-md-6 mb-3"><label for="supplier-fax" class="form-label">Fax</label><input type="text" class="form-control" id="supplier-fax"></div>
+            <div class="col-md-6 mb-3"><label for="supplier-fax" class="form-label">{{ __('ppic.fax') }}</label><input type="text" class="form-control" id="supplier-fax"></div>
             <div class="col-md-6 mb-3"><label for="supplier-email" class="form-label">{{ __('ui.common.email') }}</label><input type="email" class="form-control" id="supplier-email"></div>
-            <div class="col-md-6 mb-3"><label for="supplier-country" class="form-label">Negara</label><select class="form-select" id="supplier-country"><option value="">{{ __('ui.common.select') }}</option>@foreach ($countries as $country)<option value="{{ $country }}">{{ $country }}</option>@endforeach</select></div>
+            <div class="col-md-6 mb-3"><label for="supplier-country" class="form-label">{{ __('ppic.country') }}</label><select class="form-select" id="supplier-country"><option value="">{{ __('ui.common.select') }}</option>@foreach ($countries as $country)<option value="{{ $country }}">{{ $country }}</option>@endforeach</select></div>
         </div>
     </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('ui.common.cancel') }}</button><button type="submit" class="btn btn-primary" id="btn-save-supplier">{{ __('ui.common.save') }}</button></div></form>
 </div></div></div>
@@ -72,6 +72,7 @@ $(function () {
     $.ajaxSetup({headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}});
     const createUrl = @json(route('super.suppliers.store'));
     const table = $('#suppliers-table').DataTable({
+        language: @include('admin.partials.datatable-language'),
         processing: true, serverSide: true, ajax: @json(route('super.suppliers.dt')),
         columns: [
             {data: null, orderable: false, searchable: false, render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1},

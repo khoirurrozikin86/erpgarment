@@ -12,7 +12,7 @@ class SetLocale
     public function handle(Request $request, Closure $next): Response
     {
         $locale = $request->session()->get('locale', config('app.locale', 'id'));
-        App::setLocale(in_array($locale, ['id', 'en'], true) ? $locale : 'id');
+        App::setLocale(is_string($locale) && array_key_exists($locale, config('app.supported_locales')) ? $locale : 'id');
 
         return $next($request);
     }

@@ -35,20 +35,29 @@ class UnitController extends Controller
 
     public function import(Request $request, UnitService $service)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240']], [
+            'file.required' => __('master_validation.validation.file'),
+            'file.file' => __('master_validation.validation.file'),
+            'file.mimes' => __('master_validation.validation.mimes'),
+            'file.max' => __('master_validation.validation.file_max'),
+            'file.uploaded' => __('master_validation.validation.uploaded'),
+        ]);
 
         try {
             Excel::import(new UnitsImport($service), $request->file('file'));
         } catch (ExcelValidationException $exception) {
             $message = collect($exception->failures())
-                ->map(fn ($failure) => 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors()))
+                ->map(fn ($failure) => __('master_validation.row_error', [
+                    'row' => $failure->row(),
+                    'errors' => implode(', ', $failure->errors()),
+                ]))
                 ->take(10)
                 ->implode(' | ');
 
             return back()->withErrors(['file' => $message ?: __('ui.master.invalid_import', ['type' => __('ui.common.unit')])]);
         } catch (\Throwable $exception) {
             report($exception);
-            return back()->withErrors(['file' => 'Import gagal. Pastikan kode satuan tidak duplikat dan format file sesuai template.']);
+            return back()->withErrors(['file' => __('ui.master.unit_import_failed')]);
         }
 
         return redirect()->route('super.units.index')->with('unit_import_success', __('ui.master.imported', ['type' => __('ui.common.unit')]));
@@ -124,12 +133,12 @@ class UnitController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Unit created',
+                'message' => __('ui.master.created', ['type' => __('ui.common.unit')]),
                 'id' => $unit->id,
             ], 201)
             : back()->with(
                 'success',
-                'Unit created'
+                __('ui.master.created', ['type' => __('ui.common.unit')])
             );
     }
 
@@ -145,11 +154,11 @@ class UnitController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Unit updated',
+                'message' => __('ui.master.updated', ['type' => __('ui.common.unit')]),
             ])
             : back()->with(
                 'success',
-                'Unit updated'
+                __('ui.master.updated', ['type' => __('ui.common.unit')])
             );
     }
 
@@ -168,13 +177,13 @@ class UnitController extends Controller
 
         return request()->ajax() || request()->expectsJson()
             ? response()->json([
-                'message' => 'Unit deleted',
+                'message' => __('ui.master.deleted', ['type' => __('ui.common.unit')]),
             ])
             : redirect()
             ->route('super.units.index')
             ->with(
                 'success',
-                'Unit deleted'
+                __('ui.master.deleted', ['type' => __('ui.common.unit')])
             );
     }
 }

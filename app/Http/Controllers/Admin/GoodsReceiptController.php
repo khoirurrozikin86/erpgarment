@@ -11,7 +11,7 @@ use App\Exports\GoodsReceiptsExport;
 use App\Http\Controllers\Controller;
 use App\Models\GoodsReceipt;
 use App\Models\PurchaseOrder;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -199,7 +199,7 @@ class GoodsReceiptController extends Controller
     {
         $receipt = $query->details($goodsReceipt);
 
-        return Pdf::loadView('super.goods-receipts.pdf', [
+        return app(PrintableDocumentPdf::class)->loadView('super.goods-receipts.pdf', [
             ...$branding->data(),
             'receipt' => $receipt,
         ])->setPaper('a4')->stream($this->pdfFilename($receipt->number));
@@ -209,7 +209,7 @@ class GoodsReceiptController extends Controller
     {
         $receipt = $query->details($goodsReceipt);
 
-        return Pdf::loadView('super.goods-receipts.pdf', [
+        return app(PrintableDocumentPdf::class)->loadView('super.goods-receipts.pdf', [
             ...$branding->data(),
             'receipt' => $receipt,
         ])->setPaper('a4')->download($this->pdfFilename($receipt->number));

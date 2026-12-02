@@ -26,6 +26,7 @@
 <script>
     $(function () {
         $('#purchase-order-check').DataTable({
+            language: @include('admin.partials.datatable-language'),
             processing: true,
             serverSide: true,
             scrollX: true,

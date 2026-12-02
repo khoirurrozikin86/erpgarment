@@ -8,7 +8,7 @@ use App\Domain\Purchasing\Services\PurchaseReturnService;
 use App\Http\Controllers\Controller;
 use App\Models\GoodsReceipt;
 use App\Models\PurchaseReturn;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
@@ -136,7 +136,7 @@ class PurchaseReturnController extends Controller
     {
         $purchaseReturn = $query->details($purchaseReturn);
 
-        return Pdf::loadView('super.purchase-returns.pdf', [
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-returns.pdf', [
             ...$branding->data(),
             'purchaseReturn' => $purchaseReturn,
         ])->setPaper('a4')->stream($this->pdfFilename($purchaseReturn->number));
@@ -146,7 +146,7 @@ class PurchaseReturnController extends Controller
     {
         $purchaseReturn = $query->details($purchaseReturn);
 
-        return Pdf::loadView('super.purchase-returns.pdf', [
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-returns.pdf', [
             ...$branding->data(),
             'purchaseReturn' => $purchaseReturn,
         ])->setPaper('a4')->download($this->pdfFilename($purchaseReturn->number));

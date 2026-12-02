@@ -7,7 +7,7 @@ use App\Domain\Purchasing\Services\PurchaseRequestService;
 use App\Domain\Purchasing\Services\ProductionSourceSummary;
 use App\Domain\Companies\Services\CompanyPdfBrandingService;
 use App\Exports\PurchaseRequestsExport;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
@@ -37,12 +37,13 @@ class PurchaseRequestController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
 
         return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+            ->orderColumn('effective_document_date', 'COALESCE(document_date, DATE(created_at)) $1')
             ->addColumn('material_request_number', fn (PurchaseRequest $request) => $request->materialRequest?->number ?? '—')
             ->addColumn('buyer_po_number', fn (PurchaseRequest $request) => $request->materialRequest?->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('production_item', function (PurchaseRequest $request) use ($sourceSummary) {
@@ -106,7 +107,7 @@ class PurchaseRequestController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
@@ -176,6 +177,7 @@ class PurchaseRequestController extends Controller
     public function store(Request $request, PurchaseRequestService $service): JsonResponse
     {
         $data = $request->validate([
+            'document_date' => ['nullable', 'date_format:Y-m-d'],
             'material_request_id' => ['required', 'integer', 'exists:material_requests,id'],
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('is_active', true)],
             'notes' => ['nullable', 'string', 'max:5000'],
@@ -243,7 +245,7 @@ class PurchaseRequestController extends Controller
             'productionDetails' => app(ProductionSourceSummary::class)->lines($purchaseRequest->materialRequest),
         ];
 
-        return Pdf::loadView('super.purchase-requests.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-requests.pdf', $viewData)
             ->setPaper('a4')
             ->stream($filename);
     }
@@ -263,7 +265,7 @@ class PurchaseRequestController extends Controller
             'productionDetails' => app(ProductionSourceSummary::class)->lines($purchaseRequest->materialRequest),
         ];
 
-        return Pdf::loadView('super.purchase-requests.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-requests.pdf', $viewData)
             ->setPaper('a4')
             ->download($filename);
     }

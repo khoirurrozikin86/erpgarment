@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'finished_progress_summary' => 'Ringkasan Barang Jadi per Varian MO',
     'no_item_variants' => 'Barang ini belum memiliki varian.',
     'master_style' => 'Master Style',
     'style_in_use' => 'Style masih digunakan oleh Production Order atau BOM.',

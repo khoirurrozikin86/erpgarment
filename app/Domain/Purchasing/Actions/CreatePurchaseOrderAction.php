@@ -26,13 +26,13 @@ class CreatePurchaseOrderAction
                 ->findOrFail($data->purchaseRequestId);
 
             if ($purchaseRequest->status !== 'approved') {
-                throw ValidationException::withMessages(['purchase_request_id' => 'Purchase Request harus disetujui sebelum dibuatkan Purchase Order.']);
+                throw ValidationException::withMessages(['purchase_request_id' => __('ppic.pr_approval_required')]);
             }
             if ($purchaseRequest->purchaseOrder()->exists()) {
-                throw ValidationException::withMessages(['purchase_request_id' => 'Purchase Request ini sudah memiliki Purchase Order.']);
+                throw ValidationException::withMessages(['purchase_request_id' => __('ppic.pr_already_ordered')]);
             }
             if ($purchaseRequest->items->isEmpty()) {
-                throw ValidationException::withMessages(['purchase_request_id' => 'Purchase Request tidak memiliki barang untuk dipesan.']);
+                throw ValidationException::withMessages(['purchase_request_id' => __('ppic.pr_empty')]);
             }
 
             $order = PurchaseOrder::create([
@@ -40,7 +40,7 @@ class CreatePurchaseOrderAction
                 'purchase_request_id' => $purchaseRequest->id,
                 'supplier_id' => $purchaseRequest->supplier_id,
                 'created_by' => $userId,
-                'order_date' => today(),
+                'order_date' => $data->orderDate ?? today(),
                 'expected_delivery_at' => $data->expectedDeliveryAt,
                 'payment_terms' => $data->paymentTerms,
                 'notes' => $data->notes,

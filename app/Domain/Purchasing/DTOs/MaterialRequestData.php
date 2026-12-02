@@ -16,11 +16,13 @@ class MaterialRequestData
         public ?int $productionOrderId = null,
         public ?int $productionOrderHeaderId = null,
         public ?array $sourceDetails = null,
+        public ?string $documentDate = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
         return new self(
+            documentDate: $data['document_date'] ?? null,
             productionOrderHeaderId: $data['production_order_header_id'] ?? null,
             sourceDetails: $data['source_details'] ?? null,
             department: $data['department'] ?? null,

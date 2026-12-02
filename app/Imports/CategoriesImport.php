@@ -42,6 +42,32 @@ class CategoriesImport implements ToCollection, WithHeadingRow, WithValidation, 
         ];
     }
 
+    public function customValidationAttributes(): array
+    {
+        return [
+            'kode_kategori' => __('categories.fields.code'),
+            'nama_kategori' => __('categories.fields.name'),
+            'deskripsi' => __('categories.fields.description'),
+            'status' => __('categories.fields.is_active'),
+        ];
+    }
+
+    public function customValidationMessages(): array
+    {
+        return [
+            'kode_kategori.required' => __('master_validation.validation.required'),
+            'kode_kategori.string' => __('master_validation.validation.string'),
+            'kode_kategori.max' => __('master_validation.validation.max'),
+            'kode_kategori.distinct' => __('master_validation.validation.distinct'),
+            'kode_kategori.unique' => __('master_validation.validation.unique'),
+            'nama_kategori.required' => __('master_validation.validation.required'),
+            'nama_kategori.string' => __('master_validation.validation.string'),
+            'nama_kategori.max' => __('master_validation.validation.max'),
+            'deskripsi.string' => __('master_validation.validation.string'),
+            'status.in' => __('master_validation.validation.in'),
+        ];
+    }
+
     private function nullableString(mixed $value): ?string
     {
         $value = trim((string) ($value ?? ''));

@@ -31,6 +31,21 @@ class CuttingController extends Controller
  }
  public function preview(DocumentNumberService $numbers):JsonResponse{return response()->json(['number'=>$numbers->preview('cutting')]);}
  private function filters(Request $r):array{return $r->validate(['from_date'=>['nullable','date_format:Y-m-d'],'to_date'=>['nullable','date_format:Y-m-d',function($a,$v,$fail)use($r){if($v&&$r->from_date&&$v<$r->from_date)$fail(__('ui.cutting.invalid_range'));}]]);}
+ public function variantSummary(Request $request, CompanyContext $company, CuttingTableQuery $query): JsonResponse
+ {
+  $filters = $this->filters($request);
+  $to = $filters['to_date'] ?? now()->toDateString();
+
+  return DataTables::eloquent($query->variantSummary($company->id(), $to))
+   ->addColumn('sku', fn ($order) => $order->outputProduct?->code)
+   ->addColumn('color', fn ($order) => $order->line_color)
+   ->addColumn('size', fn ($order) => $order->line_size)
+   ->addColumn('cutting_total', fn ($order) => round((float) $order->cutting_good + (float) $order->cutting_reject, 4))
+   ->addColumn('cutting_wip', fn ($order) => round(max(0, (float) $order->cutting_good - (float) $order->sewing_input), 4))
+   ->addColumn('shortage_quantity', fn ($order) => round(max(0, (float) $order->planned_quantity - (float) $order->cutting_good), 4))
+   ->toJson();
+ }
+
  public function dt(Request $r,CompanyContext $company,CuttingTableQuery $query):JsonResponse
  {
   $f=$this->filters($r);return DataTables::eloquent($query->builder($company->id(),$f['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),$f['to_date'] ?? now()->toDateString()))->addIndexColumn()

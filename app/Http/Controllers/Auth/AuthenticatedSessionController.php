@@ -33,7 +33,7 @@ class AuthenticatedSessionController extends Controller
         if (RestrictCustomsReportAccess::appliesTo($request->user())) {
             $request->session()->forget('url.intended');
 
-            return redirect()->route(RestrictCustomsReportAccess::LANDING);
+            return redirect()->route(RestrictCustomsReportAccess::LANDING, RestrictCustomsReportAccess::LANDING_PARAMETERS);
         }
 
         return redirect()->intended(route('super.dashboard', absolute: false));

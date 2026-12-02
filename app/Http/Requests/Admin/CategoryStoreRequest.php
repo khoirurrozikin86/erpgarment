@@ -3,13 +3,22 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class CategoryStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    public function attributes(): array
+    {
+        return __('categories.fields');
+    }
+
+    public function messages(): array
+    {
+        return array_intersect_key(__('master_validation.validation'), array_flip(['required', 'string', 'max', 'unique', 'boolean']));
     }
 
     public function rules(): array

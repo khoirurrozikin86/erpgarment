@@ -54,7 +54,7 @@ class OutgoingGoodsReportController extends Controller
         $orders = (clone $ordersQuery)->orderBy('number')->get(['id', 'number', 'planned_quantity']);
         if ($request->expectsJson()) return response()->json(['orders' => $orders]);
         $selected = !empty($filters['mo']) ? (clone $ordersQuery)->findOrFail($filters['mo']) : null;
-        if (!$request->routeIs('super.reports.outgoing.trace.results') && !$request->boolean('export')) {
+        if (!$request->routeIs('super.reports.outgoing.trace.results', 'super.reports.kite.pengeluaran-hasil-produksi.trace.results') && !$request->boolean('export')) {
             return view('super.reports.outgoing.trace', compact('product', 'orders', 'selected'));
         }
 

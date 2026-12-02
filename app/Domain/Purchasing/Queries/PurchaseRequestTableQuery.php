@@ -36,10 +36,11 @@ class PurchaseRequestTableQuery
                 'total_amount', 'notes', 'status', 'reviewed_by', 'reviewed_at', 'review_note',
                 'created_at', 'updated_at',
             ])
+            ->selectRaw('COALESCE(document_date, DATE(created_at)) AS effective_document_date')
             ->withCount('items')
-            ->orderByDesc('created_at');
+            ->orderByDesc('effective_document_date')->orderByDesc('id');
 
-        return $this->applyDateRange($query, 'created_at', $fromDate, $toDate);
+        return $this->applyDocumentDateRange($query, $fromDate, $toDate);
     }
 
     public function eligibleMaterialRequests(): Builder

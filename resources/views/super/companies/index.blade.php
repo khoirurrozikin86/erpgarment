@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Company')
+@section('title', __('ui.nav.companies'))
 
 @section('content')
     <div class="container-fluid">
 
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
-                <h4 class="mb-1">Company</h4>
-                <p class="text-muted mb-0">Kelola data company</p>
+                <h4 class="mb-1">{{ __('ui.nav.companies') }}</h4>
+                <p class="text-muted mb-0">{{ __('admin_settings.company.subtitle') }}</p>
             </div>
 
             @can('company.create')
@@ -53,8 +53,8 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="companyModalTitle">Edit Company</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title" id="companyModalTitle">{{ __('admin_settings.company.edit') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('ui.common.close') }}"></button>
                 </div>
 
                 <form id="companyForm">
@@ -69,7 +69,7 @@
                             </div>
 
                             <div class="col-md-8">
-                                <label class="form-label">Nama Company <span class="text-danger">*</span></label>
+                                <label class="form-label">{{ __('ui.company_form.name') }} <span class="text-danger">*</span></label>
                                 <input type="text" name="name" id="name" class="form-control" required>
                             </div>
 
@@ -84,12 +84,12 @@
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">Website</label>
+                                <label class="form-label">{{ __('ui.company_form.website') }}</label>
                                 <input type="text" name="website" id="website" class="form-control">
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Tax Number</label>
+                                <label class="form-label">{{ __('ui.company_form.tax_number') }}</label>
                                 <input type="text" name="tax_number" id="tax_number" class="form-control">
                             </div>
 
@@ -97,7 +97,7 @@
                                 <label class="form-label">{{ __('ui.common.logo') }}</label>
                                 <input type="file" name="logo" id="logo" class="form-control"
                                     accept=".jpg,.jpeg,.png,.webp">
-                                <small class="text-muted">Maksimal 2 MB.</small>
+                                <small class="text-muted">{{ __('ui.company_form.logo_limit') }}</small>
                             </div>
 
                             <div class="col-12">
@@ -111,12 +111,12 @@
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">Provinsi</label>
+                                <label class="form-label">{{ __('ui.company_form.province') }}</label>
                                 <input type="text" name="province" id="province" class="form-control">
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">Kode Pos</label>
+                                <label class="form-label">{{ __('ui.company_form.postal_code') }}</label>
                                 <input type="text" name="postal_code" id="postal_code" class="form-control">
                             </div>
 
@@ -127,7 +127,7 @@
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">Timezone</label>
+                                <label class="form-label">{{ __('ui.company_form.timezone') }}</label>
                                 <select name="timezone" id="timezone" class="form-select" required>
                                     <option value="Asia/Jakarta">Asia/Jakarta</option>
                                     <option value="Asia/Makassar">Asia/Makassar</option>
@@ -136,28 +136,28 @@
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">Date Format</label>
+                                <label class="form-label">{{ __('ui.company_form.date_format') }}</label>
                                 <input type="text" name="date_format" id="date_format" class="form-control"
                                     value="d/m/Y" required>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Invoice Header</label>
+                                <label class="form-label">{{ __('ui.company_form.invoice_header') }}</label>
                                 <textarea name="invoice_header" id="invoice_header" class="form-control" rows="3"></textarea>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Invoice Footer</label>
+                                <label class="form-label">{{ __('ui.company_form.invoice_footer') }}</label>
                                 <textarea name="invoice_footer" id="invoice_footer" class="form-control" rows="3"></textarea>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Receipt Header</label>
+                                <label class="form-label">{{ __('ui.company_form.receipt_header') }}</label>
                                 <textarea name="receipt_header" id="receipt_header" class="form-control" rows="3"></textarea>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">Receipt Footer</label>
+                                <label class="form-label">{{ __('ui.company_form.receipt_footer') }}</label>
                                 <textarea name="receipt_footer" id="receipt_footer" class="form-control" rows="3"></textarea>
                             </div>
 
@@ -165,7 +165,7 @@
                                 <div class="form-check form-switch mt-3">
                                     <input type="checkbox" name="is_active" id="is_active" value="1"
                                         class="form-check-input" checked>
-                                    <label class="form-check-label" for="is_active">Company Aktif</label>
+                                    <label class="form-check-label" for="is_active">{{ __('ui.company_form.active') }}</label>
                                 </div>
                             </div>
 
@@ -227,20 +227,20 @@
             }
 
             function showError(xhr) {
-                let html = 'Terjadi kesalahan.';
+                let message = @js(__('ui.master.unexpected_error'));
 
                 if (xhr.status === 422 && xhr.responseJSON?.errors) {
-                    html = Object.values(xhr.responseJSON.errors)
+                    message = Object.values(xhr.responseJSON.errors)
                         .flat()
-                        .join('<br>');
+                        .join('\n');
                 } else if (xhr.responseJSON?.message) {
-                    html = xhr.responseJSON.message;
+                    message = xhr.responseJSON.message;
                 }
 
                 Swal.fire({
                     icon: 'error',
-                    title: 'Gagal',
-                    html: html
+                    title: @js(__('ui.master.failure')),
+                    text: message
                 });
             }
 
@@ -254,12 +254,13 @@
                 $('#is_active').prop('checked', true);
                 $('#logo').val('');
 
-                $btnSave.text('Update');
+                $btnSave.text(@js(__('ui.common.save_changes')));
             }
 
             const companyTable = $('#companiesTable').DataTable({
                 processing: true,
                 serverSide: true,
+                language: @include('admin.partials.datatable-language'),
                 ajax: {
                     url: "{{ route('super.companies.dt') }}",
                     type: 'GET'
@@ -351,8 +352,8 @@
                 } catch (error) {
                     Swal.fire({
                         icon: 'error',
-                        title: 'Gagal',
-                        text: 'Data company tidak dapat dibaca.'
+                        title: @js(__('ui.master.failure')),
+                        text: @js(__('admin_settings.company.invalid_data'))
                     });
                     return;
                 }
@@ -405,7 +406,7 @@
                     $('#is_active').is(':checked') ? '1' : '0'
                 );
 
-                $btnSave.prop('disabled', true).text('Mengupdate...');
+                $btnSave.prop('disabled', true).text(@js(__('ui.workflow.saving')));
 
                 $.ajax({
                         url: action,
@@ -422,8 +423,8 @@
 
                         Swal.fire({
                             icon: 'success',
-                            title: 'Berhasil',
-                            text: response.message || 'Company berhasil diupdate.',
+                            title: @js(__('ui.master.success')),
+                            text: response.message || @js(__('admin_settings.company.updated')),
                             timer: 1800,
                             showConfirmButton: false
                         });
@@ -434,7 +435,7 @@
                         showError(xhr);
                     })
                     .always(function() {
-                        $btnSave.prop('disabled', false).text('Update');
+                        $btnSave.prop('disabled', false).text(@js(__('ui.common.save_changes')));
                     });
             });
 
@@ -450,15 +451,15 @@
                 const url = $button.attr('data-url');
                 const message =
                     $button.attr('data-confirm') ||
-                    'Company akan dihapus.';
+                    @js(__('ui.master.record_delete_confirmation'));
 
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Hapus Company?',
+                    title: @js(__('admin_settings.company.delete_title')),
                     text: message,
                     showCancelButton: true,
-                    confirmButtonText: 'Ya, Hapus',
-                    cancelButtonText: 'Batal',
+                    confirmButtonText: @js(__('ui.master.confirm_delete')),
+                    cancelButtonText: @js(__('ui.common.cancel')),
                     reverseButtons: true
                 }).then(function(result) {
 
@@ -484,9 +485,9 @@
 
                             Swal.fire({
                                 icon: 'success',
-                                title: 'Berhasil',
+                                title: @js(__('ui.master.success')),
                                 text: response.message ||
-                                    'Company berhasil dihapus.',
+                                    @js(__('admin_settings.company.deleted')),
                                 timer: 1800,
                                 showConfirmButton: false
                             });

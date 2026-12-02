@@ -11,7 +11,7 @@
         ...(in_array($module, ['bc20', 'bc40', 'bc41'], true) ? ['tax_invoice_number', 'tax_invoice_date'] : []),
         ...($module === 'bc25' ? ['item_per_unit'] : []),
     ];
-    $labels = array_replace(__('bc23'), __($module));
+    $labels = \App\Support\CustomsDocumentLabels::forModule($module);
 @endphp
 <table id="bc-in-table" class="table table-bordered table-hover align-middle w-100">
     <thead>

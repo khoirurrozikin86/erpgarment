@@ -6,6 +6,20 @@ use Illuminate\Database\Eloquent\Builder;
 
 class CuttingTableQuery
 {
+    public function variantSummary(int $companyId, string $to): Builder
+    {
+        $cutting = fn (Builder $entries) => $entries->where('stage', 'cutting')->whereDate('processed_at', '<=', $to);
+        $sewing = fn (Builder $entries) => $entries->where('stage', 'sewing')->whereDate('processed_at', '<=', $to);
+
+        return ProductionOrder::query()->where('company_id', $companyId)
+            ->select(['id', 'number', 'output_product_id', 'order_color', 'order_size', 'planned_quantity'])
+            ->whereHas('stageEntries', $cutting)
+            ->with('outputProduct:id,code,color,size')
+            ->withSum(['stageEntries as cutting_good' => $cutting], 'good_quantity')
+            ->withSum(['stageEntries as cutting_reject' => $cutting], 'rejected_quantity')
+            ->withSum(['stageEntries as sewing_input' => $sewing], 'input_quantity');
+    }
+
     public function builder(int $companyId,?string $from=null,?string $to=null): Builder
     {
         return ProductionOrderStageEntry::query()->where('stage','cutting')

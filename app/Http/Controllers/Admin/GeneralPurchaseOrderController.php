@@ -10,7 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,7 +74,7 @@ class GeneralPurchaseOrderController extends Controller
         $purchaseOrder = $this->orders($company)->with(['supplier', 'creator', 'items.product.unit'])->findOrFail($order);
         $filename = (Str::slug($purchaseOrder->number) ?: 'po-'.$purchaseOrder->id).'.pdf';
 
-        return Pdf::loadView('super.purchase-orders.pdf', [...$branding->data(), 'purchaseOrder' => $purchaseOrder])
+        return app(PrintableDocumentPdf::class)->loadView('super.purchase-orders.pdf', [...$branding->data(), 'purchaseOrder' => $purchaseOrder])
             ->setPaper('a4')->stream($filename);
     }
 

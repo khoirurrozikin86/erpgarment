@@ -38,6 +38,7 @@ class CreateMaterialRequestAction
                 ...$data->toArray(),
                 'number' => $this->numbers->generate('material_request'),
                 'requested_by' => $userId,
+                'document_date' => $data->documentDate ?? today()->toDateString(),
                 'status' => 'pending',
             ]);
             $request->items()->createMany($lines);

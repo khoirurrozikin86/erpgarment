@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $purchaseOrder->number }}</title>
@@ -32,11 +32,11 @@
     </div>
 
     <table class="meta">
-        <tr><td class="label">{{ __('ui.common.supplier') }}</td><td>{{ $purchaseOrder->supplier?->name ?? 'Supplier dihapus' }}</td><td class="label">Referensi Purchase Request</td><td>{{ $purchaseOrder->purchaseRequest?->number ?? '—' }}</td></tr>
+        <tr><td class="label">{{ __('ui.common.supplier') }}</td><td>{{ $purchaseOrder->supplier?->name ?? 'Supplier dihapus' }}</td><td class="label">{{ __('ppic.pr_reference') }}</td><td>{{ $purchaseOrder->purchaseRequest?->number ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.common.supplier_address') }}</td><td>{{ $purchaseOrder->supplier?->address ?: '—' }}</td><td class="label">{{ __('ui.common.po_date') }}</td><td>{{ $purchaseOrder->order_date?->format('d/m/Y') ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.common.supplier_phone') }}</td><td>{{ $purchaseOrder->supplier?->phone ?: '—' }}</td><td class="label">{{ __('ui.common.expected_arrival') }}</td><td>{{ $purchaseOrder->expected_delivery_at?->format('d/m/Y') ?? '—' }}</td></tr>
         <tr><td class="label">{{ __('ui.workflow.supplier_email') }}</td><td>{{ $purchaseOrder->supplier?->email ?: '—' }}</td><td class="label">{{ __('ui.common.status') }}</td><td>{{ ['draft' => __('ui.workflow.draft'), 'issued' => __('ui.workflow.issued'), 'partially_received' => __('ui.workflow.receive_partial'), 'received' => __('ui.workflow.received_complete'), 'cancelled' => __('ui.common.cancelled')][$purchaseOrder->status] ?? $purchaseOrder->status }}</td></tr>
-        <tr><td class="label">{{ __('ui.common.payment_terms') }}</td><td>{{ $purchaseOrder->payment_terms ?: '—' }}</td><td class="label">Tanggal Terbit</td><td>{{ $purchaseOrder->issued_at?->format('d/m/Y H:i') ?? 'Belum diterbitkan' }}</td></tr>
+        <tr><td class="label">{{ __('ui.common.payment_terms') }}</td><td>{{ $purchaseOrder->payment_terms ?: '—' }}</td><td class="label">{{ __('ppic.issued_date') }}</td><td>{{ $purchaseOrder->issued_at?->format('d/m/Y H:i') ?? 'Belum diterbitkan' }}</td></tr>
     </table>
 
     <table class="items">

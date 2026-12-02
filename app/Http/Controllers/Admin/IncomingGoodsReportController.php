@@ -89,7 +89,7 @@ class IncomingGoodsReportController extends Controller
         abort_if(isset($filters['mo']) && !$selectedLine, 404);
         $selectedLines = $selectedLine ? $ordersByNumber->get($selectedLine->number) : $orderLines;
         $selected = $selectedLine ? $selectedLines->first() : null;
-        if (!$request->routeIs('super.reports.incoming.trace.results') && !$request->boolean('export')) {
+        if (!$request->routeIs('super.reports.incoming.trace.results', 'super.reports.kite.pemasukan-bahan-baku.trace.results') && !$request->boolean('export')) {
             return view('super.reports.incoming.trace', compact('product', 'orders', 'selected', 'selectedReceiptItem'));
         }
 

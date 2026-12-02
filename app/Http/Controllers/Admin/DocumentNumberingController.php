@@ -36,7 +36,7 @@ class DocumentNumberingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Document numbering berhasil diperbarui.',
+            'message' => __('admin_settings.numbering.saved'),
         ]);
     }
 }

@@ -85,12 +85,12 @@ class SupplierController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Supplier created',
+                'message' => __('ui.master.created', ['type' => __('ui.common.supplier')]),
                 'id' => $supplier->id,
             ], 201)
             : back()->with(
                 'success',
-                'Supplier created'
+                __('ui.master.created', ['type' => __('ui.common.supplier')])
             );
     }
 
@@ -106,11 +106,11 @@ class SupplierController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Supplier updated',
+                'message' => __('ui.master.updated', ['type' => __('ui.common.supplier')]),
             ])
             : back()->with(
                 'success',
-                'Supplier updated'
+                __('ui.master.updated', ['type' => __('ui.common.supplier')])
             );
     }
 
@@ -130,13 +130,13 @@ class SupplierController extends Controller
 
         return request()->ajax() || request()->expectsJson()
             ? response()->json([
-                'message' => 'Supplier deleted',
+                'message' => __('ui.master.deleted', ['type' => __('ui.common.supplier')]),
             ])
             : redirect()
             ->route('super.suppliers.index')
             ->with(
                 'success',
-                'Supplier deleted'
+                __('ui.master.deleted', ['type' => __('ui.common.supplier')])
             );
     }
 
@@ -164,14 +164,14 @@ class SupplierController extends Controller
             Excel::import(new SuppliersImport($service), $request->file('file'));
         } catch (ExcelValidationException $exception) {
             $message = collect($exception->failures())
-                ->map(fn ($failure) => 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors()))
+                ->map(fn ($failure) => __('master_validation.row_error', ['row' => $failure->row(), 'errors' => implode(', ', $failure->errors())]))
                 ->take(10)
                 ->implode(' | ');
 
-            return back()->withErrors(['file' => $message ?: 'Data supplier pada file tidak valid.']);
+            return back()->withErrors(['file' => $message ?: __('ui.master.invalid_import', ['type' => __('ui.common.supplier')])]);
         } catch (\Throwable $exception) {
             report($exception);
-            return back()->withErrors(['file' => 'Import gagal. Pastikan kode supplier tidak duplikat dan format file sesuai template.']);
+            return back()->withErrors(['file' => __('ppic.import_failed')]);
         }
 
         return redirect()->route('super.suppliers.index')->with('supplier_import_success', __('ui.master.imported', ['type' => __('ui.common.supplier')]));

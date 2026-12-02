@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Manufacturing\Actions\SaveFinishedGoodsAction;
 use App\Domain\Manufacturing\Queries\FinishedGoodsTableQuery;
+use App\Domain\Manufacturing\Queries\ProductionStageProgressQuery;
 use App\Domain\Manufacturing\Services\ProductionStageBalance;
 use App\Domain\Settings\Services\DocumentNumberService;
 use App\Exports\FinishedGoodsExport;
 use App\Http\Controllers\Controller;
+use App\Models\ProductionOrder;
 use App\Models\ProductionOrderStageEntry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -81,10 +83,12 @@ class FinishedGoodsController extends Controller
     {
         $filters = $this->filters($request);
         return DataTables::eloquent($query->builder($company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))->addIndexColumn()
+            ->addColumn('parent_code', fn ($row) => $row->productionOrder?->outputProduct?->parentProduct?->code ?? $row->productionOrder?->outputProduct?->code)
+            ->addColumn('sku', fn ($row) => $row->productionOrder?->outputProduct?->code)
             ->addColumn('date', fn ($row) => $row->processed_at?->format('Y-m-d'))
             ->addColumn('style', fn ($row) => $row->productionOrder?->model_style ?: '—')
             ->addColumn('item_code', fn ($row) => $row->productionOrder?->outputProduct?->code)
-            ->addColumn('item_name', fn ($row) => $row->productionOrder?->outputProduct?->variant_display_name)->addColumn('color', fn ($row) => $row->productionOrder?->outputProduct?->color ?: '—')->addColumn('size', fn ($row) => $row->productionOrder?->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($row) => $row->productionOrder?->planned_quantity ?? 0)
+            ->addColumn('item_name', fn ($row) => $row->productionOrder?->outputProduct?->name)->addColumn('color', fn ($row) => $row->productionOrder?->line_color ?: '—')->addColumn('size', fn ($row) => $row->productionOrder?->line_size ?: '—')->addColumn('order_quantity', fn ($row) => $row->productionOrder?->planned_quantity ?? 0)
             ->addColumn('mo', fn ($row) => $row->productionOrder?->number)
             ->addColumn('po_buyer', fn ($row) => $row->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('actions', function (ProductionOrderStageEntry $row) {
@@ -100,6 +104,23 @@ class FinishedGoodsController extends Controller
             })->rawColumns(['actions'])->toJson();
     }
 
+    public function summaryDt(Request $request, CompanyContext $company, ProductionStageProgressQuery $query): JsonResponse
+    {
+        $filters = $this->filters($request);
+
+        return DataTables::eloquent($query->builder(
+            $company->id(), $filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(),
+            $filters['to_date'] ?? now()->toDateString(), 'packing', 'finishing',
+        ))
+            ->addColumn('parent_code', fn (ProductionOrder $order) => $order->outputProduct?->parentProduct?->code ?? $order->outputProduct?->code)
+            ->addColumn('sku', fn (ProductionOrder $order) => $order->outputProduct?->code)
+            ->addColumn('color', fn (ProductionOrder $order) => $order->line_color ?: '—')
+            ->addColumn('size', fn (ProductionOrder $order) => $order->line_size ?: '—')
+            ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity), 4))
+            ->addColumn('shortage_quantity', fn (ProductionOrder $order) => round(max(0, $order->planned_quantity - $order->output_quantity), 4))
+            ->toJson();
+    }
+
     public function ordersDt(CompanyContext $company, FinishedGoodsTableQuery $query): JsonResponse
     {
         return DataTables::eloquent($query->eligibleOrders($company->id()))
@@ -108,9 +129,9 @@ class FinishedGoodsController extends Controller
             ->addColumn('category_label', fn ($order) => $order->outputProduct?->category?->name ?? '—')
             ->addColumn('style', fn ($order) => $order->model_style ?: '—')
             ->addColumn('item_code', fn ($order) => $order->outputProduct?->code)
-            ->addColumn('item_name', fn ($order) => $order->outputProduct?->variant_display_name)->addColumn('color', fn ($order) => $order->outputProduct?->color ?: '—')->addColumn('size', fn ($order) => $order->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($order) => $order->planned_quantity ?? 0)
+            ->addColumn('item_name', fn ($order) => $order->outputProduct?->name)->addColumn('color', fn ($order) => $order->outputProduct?->color ?: '—')->addColumn('size', fn ($order) => $order->outputProduct?->size ?: '—')->addColumn('order_quantity', fn ($order) => $order->planned_quantity ?? 0)
             ->addColumn('unit', fn ($order) => $order->outputProduct?->unit?->symbol ?: $order->outputProduct?->unit?->name ?: '—')
-            ->addColumn('actions', fn ($order) => '<button type="button" class="btn btn-primary btn-sm js-select-finished-mo" data-id="'.$order->id.'" data-no="'.e($order->number).'" data-style="'.e($order->model_style).'" data-code="'.e($order->outputProduct?->code).'" data-name="'.e($order->outputProduct?->variant_display_name).'" data-unit="'.e($order->outputProduct?->unit?->symbol ?: $order->outputProduct?->unit?->name).'" data-po="'.e($order->buyer_po_number).'" data-available="'.e($order->available_packing_quantity).'">'.e(__('ui.common.select')).'</button>')
+            ->addColumn('actions', fn ($order) => '<button type="button" class="btn btn-primary btn-sm js-select-finished-mo" data-id="'.$order->id.'" data-no="'.e($order->number).'" data-style="'.e($order->model_style).'" data-code="'.e($order->outputProduct?->code).'" data-name="'.e($order->outputProduct?->name).'" data-unit="'.e($order->outputProduct?->unit?->symbol ?: $order->outputProduct?->unit?->name).'" data-po="'.e($order->buyer_po_number).'" data-available="'.e($order->available_packing_quantity).'">'.e(__('ui.common.select')).'</button>')
             ->rawColumns(['actions'])->toJson();
     }
 

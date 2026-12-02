@@ -2,14 +2,25 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class DocumentNumberingRequest extends FormRequest
+class DocumentNumberingRequest extends LocalizedFormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'prefix' => __('admin_settings.numbering.prefix'),
+            'format' => __('admin_settings.numbering.format'),
+            'next_number' => __('admin_settings.numbering.next_number'),
+            'number_length' => __('admin_settings.numbering.number_length'),
+            'reset_period' => __('admin_settings.numbering.reset_period'),
+            'is_active' => __('ui.common.status'),
+        ];
     }
 
     public function rules(): array

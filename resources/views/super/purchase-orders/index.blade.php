@@ -68,6 +68,7 @@
             const money = value => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value || 0));
             const safe = value => $('<div>').text(value ?? '').html();
             const table = $('#purchase-orders-table').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 processing: true, serverSide: true, responsive: true,
                 ajax: {
                     url: @json(route('super.purchase-orders.dt')),

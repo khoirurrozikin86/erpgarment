@@ -17,10 +17,10 @@ class ReviewMaterialRequestAction
         return DB::transaction(function () use ($request, $data) {
             $request = MaterialRequest::query()->lockForUpdate()->findOrFail($request->id);
             if ($request->status !== 'pending') {
-                throw ValidationException::withMessages(['status' => 'Permintaan ini sudah ditinjau.']);
+                throw ValidationException::withMessages(['status' => __('ppic.mr_already_reviewed')]);
             }
             if ((int) $request->requested_by === $data->reviewerId) {
-                throw ValidationException::withMessages(['reviewer' => 'Pemohon tidak dapat menyetujui atau menolak permintaannya sendiri.']);
+                throw ValidationException::withMessages(['reviewer' => __('ppic.mr_own_review')]);
             }
 
             $oldValues = $request->toArray();

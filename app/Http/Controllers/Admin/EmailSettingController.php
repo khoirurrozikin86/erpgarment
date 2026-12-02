@@ -35,7 +35,7 @@ class EmailSettingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Email settings berhasil diperbarui.',
+            'message' => __('admin_settings.email.saved'),
         ]);
     }
 
@@ -46,6 +46,11 @@ class EmailSettingController extends Controller
                 'required',
                 'email',
             ],
+        ], [
+            'email.required' => __('admin_settings.email.test_enter'),
+            'email.email' => __('master_validation.validation.email'),
+        ], [
+            'email' => __('admin_settings.email.test_recipient'),
         ]);
 
         $setting = $this->service->get();
@@ -53,7 +58,7 @@ class EmailSettingController extends Controller
         if (!$setting->is_active) {
             return response()->json([
                 'success' => false,
-                'message' => 'Email setting belum diaktifkan.',
+                'message' => __('admin_settings.email.disabled'),
             ], 422);
         }
 
@@ -84,26 +89,26 @@ class EmailSettingController extends Controller
             ]);
 
             Mail::raw(
-                'Email configuration ERP berhasil digunakan.',
+                __('admin_settings.email.test_body'),
                 function ($message) use ($request, $setting) {
                     $message
                         ->to($request->email)
                         ->subject(
-                            'Test Email - ' .
-                                ($setting->from_name ?? 'ERP')
+                            __('admin_settings.email.test_subject', ['sender' => $setting->from_name ?? 'ERP'])
                         );
                 }
             );
 
             return response()->json([
                 'success' => true,
-                'message' => 'Test email berhasil dikirim.',
+                'message' => __('admin_settings.email.test_sent'),
             ]);
-        } catch (\Throwable $e) {
+        } catch (\Throwable $exception) {
+            report($exception);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => __('admin_settings.email.test_configuration'),
             ], 500);
         }
     }

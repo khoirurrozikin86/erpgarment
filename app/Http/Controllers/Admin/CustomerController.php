@@ -98,14 +98,14 @@ class CustomerController extends Controller
             Excel::import(new CustomersImport($service), $request->file('file'));
         } catch (ExcelValidationException $exception) {
             $message = collect($exception->failures())
-                ->map(fn ($failure) => 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors()))
+                ->map(fn ($failure) => __('master_validation.row_error', ['row' => $failure->row(), 'errors' => implode(', ', $failure->errors())]))
                 ->take(10)
                 ->implode(' | ');
 
-            return back()->withErrors(['file' => $message ?: 'Data customer pada file tidak valid.']);
+            return back()->withErrors(['file' => $message ?: __('ui.master.invalid_import', ['type' => __('ui.common.customer')])]);
         } catch (\Throwable $exception) {
             report($exception);
-            return back()->withErrors(['file' => 'Import gagal. Pastikan kode customer tidak duplikat dan format file sesuai template.']);
+            return back()->withErrors(['file' => __('ppic.import_failed')]);
         }
 
         return redirect()->route('super.customers.index')->with('customer_import_success', __('ui.master.imported', ['type' => __('ui.common.customer')]));
@@ -121,12 +121,12 @@ class CustomerController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Customer created',
+                'message' => __('ui.master.created', ['type' => __('ui.common.customer')]),
                 'id' => $customer->id,
             ], 201)
             : back()->with(
                 'success',
-                'Customer created'
+                __('ui.master.created', ['type' => __('ui.common.customer')])
             );
     }
 
@@ -142,11 +142,11 @@ class CustomerController extends Controller
 
         return $request->ajax() || $request->expectsJson()
             ? response()->json([
-                'message' => 'Customer updated',
+                'message' => __('ui.master.updated', ['type' => __('ui.common.customer')]),
             ])
             : back()->with(
                 'success',
-                'Customer updated'
+                __('ui.master.updated', ['type' => __('ui.common.customer')])
             );
     }
 
@@ -158,13 +158,13 @@ class CustomerController extends Controller
 
         return request()->ajax() || request()->expectsJson()
             ? response()->json([
-                'message' => 'Customer deleted',
+                'message' => __('ui.master.deleted', ['type' => __('ui.common.customer')]),
             ])
             : redirect()
             ->route('super.customers.index')
             ->with(
                 'success',
-                'Customer deleted'
+                __('ui.master.deleted', ['type' => __('ui.common.customer')])
             );
     }
 }

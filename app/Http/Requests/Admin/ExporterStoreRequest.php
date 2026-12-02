@@ -2,11 +2,19 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class ExporterStoreRequest extends FormRequest
+class ExporterStoreRequest extends LocalizedFormRequest
 {
     public function authorize(): bool { return true; }
+
+    public function attributes(): array
+    {
+        return [
+            'tax_number' => __('ui.master.tax_number'),
+            'name' => __('ui.common.name'),
+            'address' => __('ui.common.address'),
+            'is_active' => __('ui.common.status'),
+        ];
+    }
 
     public function rules(): array
     {

@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class MaterialRequest extends Model
 {
     protected $fillable = [
+        'document_date',
         'production_order_header_id', 'source_details', 'number', 'requested_by', 'production_order_id', 'bill_of_material_id', 'output_product_id', 'bom_version', 'production_quantity', 'department', 'needed_at', 'reason', 'status',
         'purchase_status', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
     protected function casts(): array
     {
-        return ['source_details' => 'array', 'needed_at' => 'date', 'reviewed_at' => 'datetime', 'production_quantity' => 'decimal:4'];
+        return ['document_date' => 'date', 'source_details' => 'array', 'needed_at' => 'date', 'reviewed_at' => 'datetime', 'production_quantity' => 'decimal:4'];
     }
 
     public function requester(): BelongsTo

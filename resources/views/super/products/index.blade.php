@@ -414,6 +414,7 @@
             });
 
             const table = $('#products-table').DataTable({
+                language: @include('admin.partials.datatable-language'),
 
                 processing: true,
                 serverSide: true,

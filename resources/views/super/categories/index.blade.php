@@ -158,7 +158,7 @@
 
                             </h5>
 
-                            <button type="button" class="btn-close" data-bs-dismiss="modal">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('ui.common.close') }}">
                             </button>
 
                         </div>
@@ -393,7 +393,7 @@
 
                     showConfirmButton: false,
 
-                    title: message || 'Success'
+                    title: message || @js(__('ui.master.success'))
 
                 });
 
@@ -414,10 +414,10 @@
 
                     icon: 'error',
 
-                    title: '{{ __('ui.master.failure') }}',
+                    title: @js(__('ui.master.failure')),
 
                     text: message ||
-                        'Something went wrong'
+                        @js(__('ui.master.category_save_failed'))
 
                 });
 
@@ -470,7 +470,7 @@
                     .prop('checked', true);
 
                 $('#category-modal-title')
-                    .text('{{ __('ui.master.add_category') }}');
+                    .text(@js(__('ui.master.add_category')));
 
                 clearErrors();
 
@@ -627,25 +627,25 @@
 
                     language: {
 
-                        processing: '{{ __('ui.common.data_processing') }}',
+                        processing: @js(__('ui.common.data_processing')),
 
                         search: '{{ __('ui.common.search') }}:',
 
-                        lengthMenu: '{{ __('ui.common.show_entries') }}',
+                        lengthMenu: @js(__('ui.common.show_entries')),
 
-                        info: '{{ __('ui.common.showing_entries') }}',
+                        info: @js(__('ui.common.showing_entries')),
 
-                        infoEmpty: '{{ __('ui.common.no_data') }}',
+                        infoEmpty: @js(__('ui.common.no_data')),
 
-                        zeroRecords: '{{ __('ui.common.no_matching_data') }}',
+                        zeroRecords: @js(__('ui.common.no_matching_data')),
 
-                        emptyTable: '{{ __('ui.common.empty_table') }}',
+                        emptyTable: @js(__('ui.common.empty_table')),
 
                         paginate: {
 
-                            first: '{{ __('ui.common.first') }}',
+                            first: @js(__('ui.common.first')),
 
-                            last: '{{ __('ui.common.last') }}',
+                            last: @js(__('ui.common.last')),
 
                             next: '›',
 
@@ -686,7 +686,7 @@
                         );
 
                     $('#category-modal-title')
-                        .text('{{ __('ui.master.add_category') }}');
+                        .text(@js(__('ui.master.add_category')));
 
                     categoryModal.show();
 
@@ -775,7 +775,7 @@
                     if (!updateUrl) {
 
                         toastError(
-                            'Update URL tidak ditemukan.'
+                            @js(__('categories.missing_action'))
                         );
 
                         return;
@@ -795,7 +795,7 @@
 
 
                     $('#category-modal-title')
-                        .text('{{ __('ui.common.edit') }} {{ __('ui.common.category') }}');
+                        .text(@js(__('categories.edit')));
 
 
                     categoryModal.show();
@@ -827,7 +827,7 @@
                     if (!action) {
 
                         toastError(
-                            'URL proses tidak ditemukan.'
+                            @js(__('categories.missing_action'))
                         );
 
                         return;
@@ -897,8 +897,8 @@
                                 response.message ||
                                 (
                                     mode === 'edit' ?
-                                    '{{ __('ui.master.updated', ['type' => __('ui.common.category')]) }}' :
-                                    '{{ __('ui.master.created', ['type' => __('ui.common.category')]) }}'
+                                    @js(__('ui.master.updated', ['type' => __('ui.common.category')])) :
+                                    @js(__('ui.master.created', ['type' => __('ui.common.category')]))
                                 )
                             );
 
@@ -974,7 +974,7 @@
 
                             toastError(
                                 xhr.responseJSON?.message ||
-                                '{{ __('ui.master.category_save_failed') }}'
+                                @js(__('ui.master.category_save_failed'))
                             );
 
                         },
@@ -988,7 +988,7 @@
                                     false
                                 )
                                 .html(
-                                    '<i data-feather="save" class="me-1"></i> Simpan'
+                                    '<i data-feather="save" class="me-1"></i> ' + @js(__('ui.common.save'))
                                 );
 
                             safeFeatherReplace();
@@ -1018,13 +1018,13 @@
 
                     const confirmMessage =
                         button.data('confirm') ||
-                        '{{ __('ui.master.category_delete_fallback') }}';
+                        @js(__('ui.master.category_delete_fallback'));
 
 
                     if (!url) {
 
                         toastError(
-                            '{{ __('ui.master.category_delete_url_missing') }}'
+                            @js(__('ui.master.category_delete_url_missing'))
                         );
 
                         return;
@@ -1034,7 +1034,7 @@
 
                     Swal.fire({
 
-                        title: '{{ __('ui.master.delete_category_title') }}',
+                        title: @js(__('ui.master.delete_category_title')),
 
                         text: confirmMessage,
 
@@ -1042,9 +1042,9 @@
 
                         showCancelButton: true,
 
-                        confirmButtonText: '{{ __('ui.master.confirm_delete') }}',
+                        confirmButtonText: @js(__('ui.master.confirm_delete')),
 
-                        cancelButtonText: '{{ __('ui.common.cancel') }}',
+                        cancelButtonText: @js(__('ui.common.cancel')),
 
                         reverseButtons: true
 
@@ -1086,7 +1086,7 @@
 
                                     toastOk(
                                         response.message ||
-                                        '{{ __('ui.master.deleted', ['type' => __('ui.common.category')]) }}'
+                                        @js(__('ui.master.deleted', ['type' => __('ui.common.category')]))
                                     );
 
                                 },
@@ -1096,7 +1096,7 @@
 
                                     toastError(
                                         xhr.responseJSON?.message ||
-                                        '{{ __('ui.master.record_delete_failed') }}'
+                                        @js(__('ui.master.record_delete_failed'))
                                     );
 
                                 }

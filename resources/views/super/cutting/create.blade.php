@@ -69,8 +69,8 @@
                     <div class="col-sm-8"><input id="cuttingPoBuyer" class="form-control form-control-sm" readonly></div>
                 </div>
                 <div class="border-top pt-2 mt-2">
-                    <div class="small fw-semibold mb-1">Qty Cutting per Color / Size</div>
-                    <div id="cuttingVariantDetails" class="small text-muted">Pilih MO untuk memuat detail.</div>
+                    <div class="small fw-semibold mb-1">{{ __('operations.cutting_qty_by_variant') }}</div>
+                    <div id="cuttingVariantDetails" class="small text-muted">{{ __('operations.choose_mo_details') }}</div>
                 </div>
                 <div class="row g-2 align-items-center mb-2">
                     <label for="cuttingSewing" class="col-sm-4 col-form-label col-form-label-sm">{{ __('ui.cutting.send_to_sewing') }} (PCS)</label>
@@ -90,7 +90,7 @@
     </tr></thead><tbody id="cuttingOrderLines"></tbody></table><small class="text-muted">{{ __('variants.cutting_detail_hint') }}</small></div>
     <div class="card-footer d-flex justify-content-end gap-2 py-2">
         <button type="submit" id="saveCutting" class="btn btn-primary btn-sm"><i data-feather="save" class="icon-sm me-1"></i>{{ __('ui.common.save') }}</button>
-        <button type="button" id="footerChooseCuttingMo" class="btn btn-primary btn-sm"><i data-feather="plus" class="icon-sm me-1"></i>Ambil No MO</button>
+        <button type="button" id="footerChooseCuttingMo" class="btn btn-primary btn-sm"><i data-feather="plus" class="icon-sm me-1"></i>{{ __('operations.load_mo') }}</button>
     </div>
 </form>
 
@@ -125,7 +125,7 @@
             <div class="modal-header"><h5 class="modal-title">{{ __('ui.cutting.select_mo') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
                 <table id="cuttingMoTable" class="table table-sm table-bordered w-100">
-                    <thead><tr><th>{{ __('ui.cutting.mo') }}</th><th>{{ __('ui.common.status') }}</th><th>{{ __('ui.cutting.po_buyer') }}</th><th>{{ __('ui.gsn.parent_code') }}</th><th>{{ __('ui.gsn.sku_code') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.wip_issue.category') }}</th><th>Detail Barang / Style / Warna / Size / Qty</th><th class="text-end">Total Qty</th><th>{{ __('ui.common.action') }}</th></tr></thead>
+                    <thead><tr><th>{{ __('ui.cutting.mo') }}</th><th>{{ __('ui.common.status') }}</th><th>{{ __('ui.cutting.po_buyer') }}</th><th>{{ __('ui.gsn.parent_code') }}</th><th>{{ __('ui.gsn.sku_code') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.wip_issue.category') }}</th><th>{{ __('operations.item_variant_qty') }}</th><th class="text-end">{{ __('operations.total_qty') }}</th><th>{{ __('ui.common.action') }}</th></tr></thead>
                 </table>
             </div>
         </div>

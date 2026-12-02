@@ -97,10 +97,10 @@ class ProductController extends Controller
             return back()->withErrors(['file' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
             report($exception);
-            return back()->withErrors(['file' => 'Import gagal. Periksa format file dan pastikan kode barang tidak duplikat.']);
+            return back()->withErrors(['file' => __('ppic.import_failed')]);
         }
 
-        return redirect()->route('super.products.index')->with('import_success', 'Data barang berhasil diimpor.');
+        return redirect()->route('super.products.index')->with('import_success', __('ui.master.imported', ['type' => __('ui.common.item')]));
     }
 
     public function variants(Product $product): JsonResponse

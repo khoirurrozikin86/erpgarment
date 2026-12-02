@@ -10,6 +10,8 @@
             <table id="packingSummaryTable" class="table table-sm table-bordered align-middle w-100">
                 <thead class="table-light"><tr>
                     <th>{{ __('ui.packing.mo') }}</th>
+                    <th>{{ __('variants.stock_parent_code') }}</th>
+                    <th>{{ __('variants.stock_sku') }}</th>
                     <th>{{ __('ui.workflow.color') }}</th>
                     <th>{{ __('ui.workflow.size') }}</th>
                     <th class="text-end">{{ __('variants.sewing_order_target') }}</th>
@@ -24,11 +26,11 @@
         </div>
     </div>
     <h6 class="mb-2">{{ __('variants.packing_history') }}</h6>
-    <div class="table-responsive"><table id="packingTable" class="table table-sm table-bordered table-hover align-middle w-100"><thead><tr><th>{{ __('ui.common.no') }}</th><th>{{ __('ui.common.action') }}</th><th>{{ __('ui.packing.number') }}</th><th>{{ __('ui.packing.date') }}</th><th>{{ __('ui.packing.planning') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.workflow.order_quantity') }}</th></tr></thead></table></div></div></div>
+    <div class="table-responsive"><table id="packingTable" class="table table-sm table-bordered table-hover align-middle w-100"><thead><tr><th>{{ __('ui.common.no') }}</th><th>{{ __('ui.common.action') }}</th><th>{{ __('ui.packing.number') }}</th><th>{{ __('ui.packing.date') }}</th><th>{{ __('ui.packing.planning') }}</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.workflow.order_quantity') }}</th></tr></thead></table></div></div></div>
 @endsection
 @push('scripts')<script>
 $(function(){
- const table=$('#packingTable').DataTable({processing:true,serverSide:true,responsive:true,ajax:{url:@json(route('super.packing.dt')),data:d=>{d.from_date=$('#packingFrom').val();d.to_date=$('#packingTo').val()}},columns:[{data:'DT_RowIndex',orderable:false,searchable:false},{data:'actions',orderable:false,searchable:false,className:'text-nowrap'},{data:'number',name:'packing_number'},{data:'date',name:'processed_at',render:d=>d?new Date(d+'T00:00:00').toLocaleDateString():''},{data:'planning',name:'productionOrder.no_cbd'},{data:'color',name:'productionOrder.outputProduct.color'},{data:'size',name:'productionOrder.outputProduct.size'},{data:'order_quantity',name:'productionOrder.planned_quantity',className:'text-end'}],order:[[3,'desc']],drawCallback:()=>window.feather&&feather.replace()});
+ const table=$('#packingTable').DataTable({processing:true,serverSide:true,responsive:true,ajax:{url:@json(route('super.packing.dt')),data:d=>{d.from_date=$('#packingFrom').val();d.to_date=$('#packingTo').val()}},columns:[{data:'DT_RowIndex',orderable:false,searchable:false},{data:'actions',orderable:false,searchable:false,className:'text-nowrap'},{data:'number',name:'packing_number'},{data:'date',name:'processed_at',render:d=>d?new Date(d+'T00:00:00').toLocaleDateString():''},{data:'planning',name:'productionOrder.no_cbd'},{data:'parent_code',name:'productionOrder.outputProduct.parentProduct.code',defaultContent:'—'},{data:'sku',name:'productionOrder.outputProduct.code',defaultContent:'—'},{data:'color',name:'productionOrder.outputProduct.color'},{data:'size',name:'productionOrder.outputProduct.size'},{data:'order_quantity',name:'productionOrder.planned_quantity',className:'text-end'}],order:[[3,'desc']],drawCallback:()=>window.feather&&feather.replace()});
  const formatQty = new Intl.NumberFormat(@json(app()->getLocale()), {maximumFractionDigits: 4});
  const progressTable = $('#packingSummaryTable').DataTable({
     processing: true,
@@ -44,6 +46,8 @@ $(function(){
     },
     columns: [
         {data: 'number', name: 'number'},
+        {data: 'parent_code', name: 'outputProduct.parentProduct.code', defaultContent: '—'},
+        {data: 'sku', name: 'outputProduct.code', defaultContent: '—'},
         {data: 'color', searchable: false},
         {data: 'size', searchable: false},
         ...['planned_quantity', 'incoming_quantity', 'processed_quantity', 'output_quantity', 'wip_quantity', 'shortage_quantity'].map(field => ({

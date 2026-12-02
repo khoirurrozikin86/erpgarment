@@ -12,7 +12,7 @@
             </li>
 
             <li class="breadcrumb-item active" aria-current="page">
-                Units
+                {{ __('ui.master.unit_title') }}
             </li>
 
         </ol>
@@ -26,7 +26,7 @@
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>
-                <h4 class="mb-1">Unit</h4>
+                <h4 class="mb-1">{{ __('ui.master.unit_title') }}</h4>
                 <p class="text-muted mb-0">
                     {{ __('ui.master.unit_subtitle') }}
                 </p>
@@ -263,6 +263,22 @@
 
                 ajax: dtUrl,
 
+                language: {
+                    processing: @js(__('ui.common.data_processing')),
+                    search: @js(__('ui.common.search')) + ':',
+                    lengthMenu: @js(__('ui.common.show_entries')),
+                    info: @js(__('ui.common.showing_entries')),
+                    infoEmpty: @js(__('ui.common.no_data')),
+                    zeroRecords: @js(__('ui.common.no_matching_data')),
+                    emptyTable: @js(__('ui.common.empty_table')),
+                    paginate: {
+                        first: @js(__('ui.common.first')),
+                        last: @js(__('ui.common.last')),
+                        next: @js(__('pagination.next')),
+                        previous: @js(__('pagination.previous'))
+                    }
+                },
+
                 columns: [
 
                     {
@@ -377,7 +393,7 @@
                     .prop('checked', true);
 
                 $('#unitModalTitle')
-                    .text('{{ __('ui.master.add_unit') }}');
+                    .text(@js(__('ui.master.add_unit')));
 
                 $form
                     .data('mode', 'create')
@@ -430,7 +446,7 @@
                         );
 
                     $('#unitModalTitle')
-                        .text('{{ __('ui.common.edit') }} {{ __('ui.common.unit') }}');
+                        .text(@js(__('ui.master.edit_unit')));
 
                     $('#unit-form')
                         .data('mode', 'edit')
@@ -487,7 +503,7 @@
 
                     $button
                         .prop('disabled', true)
-                        .text('{{ __('ui.workflow.saving') }}');
+                        .text(@js(__('ui.workflow.saving')));
 
 
                     $.ajax({
@@ -510,9 +526,9 @@
 
                             Swal.fire({
                                 icon: 'success',
-                                title: '{{ __('ui.master.success') }}',
+                                title: @js(__('ui.master.success')),
                                 text: response.message ||
-                                    '{{ __('ui.master.created', ['type' => __('ui.common.unit')]) }}',
+                                    @js(__('ui.master.created', ['type' => __('ui.common.unit')])),
                                 timer: 1500,
                                 showConfirmButton: false
                             });
@@ -522,7 +538,7 @@
                         error: function(xhr) {
 
                             let message =
-                                '{{ __('ui.master.failure') }}';
+                                @js(__('ui.master.failure'));
 
                             if (
                                 xhr.responseJSON &&
@@ -549,7 +565,7 @@
 
                             Swal.fire({
                                 icon: 'error',
-                                title: '{{ __('ui.master.failure') }}',
+                                title: @js(__('ui.master.failure')),
                                 html: message
                             });
 
@@ -559,7 +575,7 @@
 
                             $button
                                 .prop('disabled', false)
-                                .text('{{ __('ui.common.save') }}');
+                                .text(@js(__('ui.common.save')));
 
                         }
 
@@ -587,22 +603,22 @@
 
                     const confirmText =
                         $button.data('confirm') ||
-                        '{{ __('ui.master.record_delete_confirmation') }}';
+                        @js(__('ui.master.record_delete_confirmation'));
 
 
                     Swal.fire({
 
                         icon: 'warning',
 
-                        title: '{{ __('ui.master.confirmation') }}',
+                        title: @js(__('ui.master.confirmation')),
 
                         text: confirmText,
 
                         showCancelButton: true,
 
-                        confirmButtonText: '{{ __('ui.master.confirm_delete') }}',
+                        confirmButtonText: @js(__('ui.master.confirm_delete')),
 
-                        cancelButtonText: '{{ __('ui.common.cancel') }}',
+                        cancelButtonText: @js(__('ui.common.cancel')),
 
                         reverseButtons: true
 
@@ -632,9 +648,9 @@
 
                                 Swal.fire({
                                     icon: 'success',
-                                    title: '{{ __('ui.master.success') }}',
+                                    title: @js(__('ui.master.success')),
                                     text: response.message ||
-                                        '{{ __('ui.master.record_deleted') }}',
+                                        @js(__('ui.master.record_deleted')),
                                     timer: 1500,
                                     showConfirmButton: false
                                 });
@@ -644,7 +660,7 @@
                             error: function(xhr) {
 
                                 let message =
-                                    '{{ __('ui.master.record_delete_failed') }}';
+                                    @js(__('ui.master.record_delete_failed'));
 
                                 if (
                                     xhr.responseJSON &&
@@ -656,7 +672,7 @@
 
                                 Swal.fire({
                                     icon: 'error',
-                                    title: '{{ __('ui.master.cannot_delete') }}',
+                                    title: @js(__('ui.master.cannot_delete')),
                                     text: message
                                 });
 

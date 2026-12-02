@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'finished_progress_summary' => 'Finished Goods Summary by MO Variant',
     'no_item_variants' => 'This item has no variants yet.',
     'master_style' => 'Style Master',
     'style_in_use' => 'This style is still used by a Production Order or BOM.',

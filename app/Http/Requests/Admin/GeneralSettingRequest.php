@@ -2,13 +2,20 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class GeneralSettingRequest extends FormRequest
+class GeneralSettingRequest extends LocalizedFormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'decimal_places' => __('admin_settings.general.decimal_places'),
+            'negative_stock' => __('admin_settings.general.negative_stock'),
+            'tax_included' => __('admin_settings.general.tax_included'),
+        ];
     }
 
     public function rules(): array

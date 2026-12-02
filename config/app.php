@@ -81,6 +81,12 @@ return [
 
     'locale' => env('APP_LOCALE', 'id'),
 
+    'supported_locales' => [
+        'id' => 'Bahasa Indonesia',
+        'en' => 'English',
+        'zh-CN' => '简体中文',
+    ],
+
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'id'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),

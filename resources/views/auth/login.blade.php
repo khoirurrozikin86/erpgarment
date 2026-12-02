@@ -88,6 +88,9 @@
                                             {{ config('app.name') }}
                                         </a>
                                         <h5 class="text-muted fw-normal mb-4">{{ __('ui.auth.welcome_back') }}</h5>
+                                        <div class="mb-3">
+                                            @include('components.language-switcher')
+                                        </div>
 
                                         {{-- Session Status --}}
                                         @if (session('status'))

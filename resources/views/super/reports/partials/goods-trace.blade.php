@@ -4,7 +4,7 @@
 <div class="card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h5 class="mb-0">{{ $formTitle }}</h5>
-        <a class="btn btn-outline-secondary btn-sm" href="{{ route($reportRoute.'index') }}">
+        <a class="btn btn-outline-secondary btn-sm" href="{{ $reportIndexUrl }}">
             {{ __('bc_reports.back') }}
         </a>
     </div>

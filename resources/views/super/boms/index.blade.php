@@ -17,7 +17,7 @@
     </div>
     <div class="card border-0 shadow-sm bom-card"><div class="card-body"><div class="table-responsive">
         <table id="bom-products-table" class="table table-hover align-middle w-100 mb-0"><thead><tr>
-            <th>No</th><th>{{ __('variants.bom_number') }}</th><th>Style</th><th>{{ __('variants.bom_type') }}</th><th>{{ __('variants.process') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('ui.common.item') }}</th><th>{{ __('ui.common.category') }}</th><th>{{ __('ui.common.unit') }}</th><th>Consumption</th><th>{{ __('ui.common.actions') }}</th>
+            <th>{{ __('ui.common.no') }}</th><th>{{ __('variants.bom_number') }}</th><th>{{ __('ui.workflow.style') }}</th><th>{{ __('variants.bom_type') }}</th><th>{{ __('variants.process') }}</th><th>{{ __('ui.workflow.size') }}</th><th>{{ __('ui.workflow.color') }}</th><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('ui.common.item') }}</th><th>{{ __('ui.common.category') }}</th><th>{{ __('ui.common.unit') }}</th><th>{{ __('ppic.consumption') }}</th><th>{{ __('ui.common.actions') }}</th>
         </tr></thead><tbody>
         @foreach($boms as $bom)
             <tr><td></td><td class="align-top text-nowrap">{{ $bom->number }}</td><td class="align-top text-nowrap">{{ $bom->style_code ?: $bom->product?->style_code }}<small class="d-block text-muted">{{ $bom->name }}</small></td>
@@ -128,6 +128,7 @@
                 });
             @endif
             $('#bom-products-table').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 pageLength: 10,
                 lengthMenu: [5, 10, 50, 100],
                 order: [

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'operational_reports' => 'Laporan Operasional',
     'all' => 'Semua',
     'raw_material' => 'Bahan Baku',
     'finished_goods' => 'Barang Jadi',

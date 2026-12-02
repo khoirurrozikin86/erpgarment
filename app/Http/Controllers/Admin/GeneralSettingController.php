@@ -30,7 +30,7 @@ class GeneralSettingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'General settings berhasil diperbarui.',
+            'message' => __('admin_settings.general.saved'),
         ]);
     }
 }

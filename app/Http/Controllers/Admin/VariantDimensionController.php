@@ -32,8 +32,14 @@ class VariantDimensionController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'sort_order' => ['required', 'integer', 'between:0,65535'],
             'aliases' => ['nullable', 'string', 'max:2000'],
+        ], array_intersect_key(__('master_validation.validation'), array_flip(['required', 'string', 'max', 'integer', 'between'])), [
+            'code' => __('variants.dimension_code'),
+            'name' => __('variants.dimension_name'),
+            'sort_order' => __('variants.dimension_sort'),
+            'aliases' => __('variants.dimension_aliases_title'),
         ]);
-        $aliases = collect(explode(',', $data['aliases'] ?? ''))->map(VariantDimension::normalize(...))->filter(fn ($alias) => $alias !== '')->unique();
+        $aliases = collect(preg_split('/[,，]/u', $data['aliases'] ?? '') ?: [])
+            ->map(VariantDimension::normalize(...))->filter(fn ($alias) => $alias !== '')->unique();
         foreach ($aliases as $alias) {
             if (mb_strlen($alias) > ($kind === 'color' ? 80 : 40)) {
                 throw ValidationException::withMessages(['aliases' => __('variants.dimension_alias_too_long')]);

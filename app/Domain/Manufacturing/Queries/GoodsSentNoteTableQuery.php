@@ -2,12 +2,33 @@
 
 namespace App\Domain\Manufacturing\Queries;
 
-use App\Models\{GoodsSentNote, ProductionOrder};
+use App\Models\{GoodsSentNote, GoodsSentNoteItem, ProductionOrder};
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class GoodsSentNoteTableQuery
 {
+    public function variantSummary(int $companyId, string $to): Builder
+    {
+        $until = CarbonImmutable::parse($to)->addDay()->toDateString();
+        $finished = fn (Builder $entries) => $entries->where('stage', 'finishing')->where('processed_at', '<', $until);
+        $items = GoodsSentNoteItem::query()->whereColumn('production_order_id', 'production_orders.id')
+            ->whereHas('note', fn (Builder $notes) => $notes->where('company_id', $companyId)->where('sent_date', '<', $until));
+        $approved = (clone $items)->whereHas('note', fn (Builder $notes) => $notes->where('approved_at', '<', $until));
+
+        return ProductionOrder::query()->where('company_id', $companyId)
+            ->select(['id', 'number', 'output_product_id', 'planned_quantity', 'order_color', 'order_size'])
+            ->whereHas('stageEntries', $finished)
+            ->with(['outputProduct:id,code,parent_product_id,color,size', 'outputProduct.parentProduct:id,code'])
+            ->withSum(['stageEntries as finished_quantity' => $finished], 'good_quantity')
+            ->addSelect([
+                'recorded_quantity' => $items->selectRaw('SUM(quantity)'),
+                'approved_quantity' => $approved->selectRaw('SUM(quantity)'),
+            ])
+            ->orderByDesc('number')->orderByDesc('id');
+    }
+
     public function builder(int $companyId, ?string $from = null, ?string $to = null): Builder
     {
         return GoodsSentNote::query()->where('company_id', $companyId)

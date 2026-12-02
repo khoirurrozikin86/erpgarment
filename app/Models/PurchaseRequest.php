@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class PurchaseRequest extends Model
 {
     protected $fillable = [
+        'document_date',
         'number', 'material_request_id', 'supplier_id', 'requested_by', 'total_amount',
         'notes', 'status', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
     protected function casts(): array
     {
-        return ['total_amount' => 'decimal:2', 'reviewed_at' => 'datetime'];
+        return ['document_date' => 'date', 'total_amount' => 'decimal:2', 'reviewed_at' => 'datetime'];
     }
 
     public function materialRequest(): BelongsTo

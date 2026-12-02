@@ -2,7 +2,8 @@
     @csrf
     <label class="visually-hidden" for="language-select">{{ __('ui.language') }}</label>
     <select id="language-select" name="locale" class="form-select form-select-sm" onchange="this.form.submit()">
-        <option value="id" @selected(app()->getLocale() === 'id')>{{ __('ui.indonesian') }}</option>
-        <option value="en" @selected(app()->getLocale() === 'en')>{{ __('ui.english') }}</option>
+        @foreach (config('app.supported_locales') as $locale => $label)
+            <option value="{{ $locale }}" lang="{{ $locale }}" @selected(app()->getLocale() === $locale)>{{ $label }}</option>
+        @endforeach
     </select>
 </form>

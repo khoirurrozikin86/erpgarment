@@ -9,6 +9,7 @@ use App\Domain\Settings\Services\DocumentNumberService;
 use App\Exports\GoodsSentNotesExport;
 use App\Http\Controllers\Controller;
 use App\Models\GoodsSentNote;
+use App\Models\ProductionOrder;
 use Illuminate\Http\{JsonResponse, Request};
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
@@ -39,6 +40,21 @@ class GoodsSentNoteController extends Controller
                 if (auth()->user()->can('goods-sent-notes.delete')) $b .= ' <button class="btn btn-outline-danger btn-sm p-1 js-delete-gsn" data-id="'.$n->id.'" title="'.e(__('ui.common.delete')).'"><i data-feather="trash-2" class="icon-sm"></i></button>';
                 return '<div class="d-flex align-items-center gap-1 text-nowrap">'.$b.'</div>';
             })->rawColumns(['actions'])->toJson();
+    }
+
+    public function summaryDt(Request $request, CompanyContext $company, GoodsSentNoteTableQuery $query): JsonResponse
+    {
+        $filters = $this->filters($request);
+
+        return DataTables::eloquent($query->variantSummary($company->id(), $filters['to_date'] ?? now()->toDateString()))
+            ->addColumn('parent_code', fn (ProductionOrder $order) => $order->outputProduct?->parentProduct?->code ?? $order->outputProduct?->code)
+            ->addColumn('sku', fn (ProductionOrder $order) => $order->outputProduct?->code)
+            ->addColumn('color', fn (ProductionOrder $order) => $order->line_color)
+            ->addColumn('size', fn (ProductionOrder $order) => $order->line_size)
+            ->addColumn('awaiting_approval', fn (ProductionOrder $order) => round(max(0, $order->recorded_quantity - $order->approved_quantity), 4))
+            ->addColumn('available_quantity', fn (ProductionOrder $order) => round(max(0, $order->finished_quantity - $order->recorded_quantity), 4))
+            ->addColumn('shortage_quantity', fn (ProductionOrder $order) => round(max(0, $order->planned_quantity - $order->approved_quantity), 4))
+            ->toJson();
     }
 
     public function ordersDt(CompanyContext $company, GoodsSentNoteTableQuery $query): JsonResponse

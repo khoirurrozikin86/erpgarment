@@ -3,7 +3,7 @@
 @section('title', $bom->exists ? __('ui.workflow.bom_edit') : __('ui.workflow.bom_create'))
 @section('breadcrumb')
 <nav class="page-breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ route('super.boms.index') }}">{{ __('ui.workflow.bom_title') }}</a></li><li class="breadcrumb-item active">{{ $bom->exists ? __('ui.workflow.bom_edit') : __('ui.workflow.bom_create') }}</li></ol></nav>
-<div class="modal fade" id="bomStyleModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5>{{ __('variants.choose_style') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="table-responsive"><table class="table w-100" id="bomStyleTable"><thead><tr><th>Style</th><th>{{ __('ui.common.name') }}</th><th></th></tr></thead><tbody>@foreach($styles as $style)<tr><td>{{ $style->code }}</td><td>{{ $style->name }}</td><td><button type="button" class="btn btn-sm btn-primary choose-bom-style" data-id="{{ $style->code }}" data-label="{{ $style->code }} — {{ $style->name }}">{{ __('ui.common.select') }}</button></td></tr>@endforeach</tbody></table></div></div></div></div></div>
+<div class="modal fade" id="bomStyleModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5>{{ __('variants.choose_style') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="table-responsive"><table class="table w-100" id="bomStyleTable"><thead><tr><th>{{ __('ui.workflow.style') }}</th><th>{{ __('ui.common.name') }}</th><th></th></tr></thead><tbody>@foreach($styles as $style)<tr><td>{{ $style->code }}</td><td>{{ $style->name }}</td><td><button type="button" class="btn btn-sm btn-primary choose-bom-style" data-id="{{ $style->code }}" data-label="{{ $style->code }} — {{ $style->name }}">{{ __('ui.common.select') }}</button></td></tr>@endforeach</tbody></table></div></div></div></div></div>
 @endsection
 @section('content')
 @php
@@ -85,10 +85,10 @@
                         <th></th></tr></thead><tbody id="bomMatrixRows"></tbody></table></div>
             </section>
             <section class="border-top mt-3 pt-3" aria-labelledby="bom-material-title">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><div><h6 id="bom-material-title" class="text-primary mb-0">Material / Support</h6><small class="text-muted">Pilih item, lalu isi konsumsi per produk</small></div><button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#bomMaterialModal">Pilih Material</button></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><div><h6 id="bom-material-title" class="text-primary mb-0">{{ __('ppic.material_or_support') }}</h6><small class="text-muted">{{ __('ppic.material_usage_help') }}</small></div><button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#bomMaterialModal">{{ __('ppic.select_material') }}</button></div>
                 <p class="text-muted small mb-2">{{ __('variants.selector_help') }}</p>
                 <div class="table-responsive">
-                    <table class="table table-sm table-bordered align-middle"><thead><tr><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>Name Material/Support</th><th>Unit</th><th>{{ __('variants.applies_color') }}</th><th>{{ __('variants.applies_size') }}</th><th>{{ __('variants.process') }}</th><th>Consumption per PCS</th><th>Span</th><th>Scrap (%)</th><th></th></tr></thead>
+                    <table class="table table-sm table-bordered align-middle"><thead><tr><th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th><th>{{ __('ui.common.item_name') }}</th><th>{{ __('ui.common.unit') }}</th><th>{{ __('variants.applies_color') }}</th><th>{{ __('variants.applies_size') }}</th><th>{{ __('variants.process') }}</th><th>{{ __('ppic.consumption_per_piece') }}</th><th>{{ __('ppic.span') }}</th><th>{{ __('ppic.scrap_percent') }}</th><th></th></tr></thead>
                     <tbody id="bomMaterialRows">
                     @foreach($oldComponents as $i => $row)
                         @php($material = $products->firstWhere('id', $row['product_id'] ?? null) ?? $components->firstWhere('product_id', $row['product_id'] ?? null)?->product)
@@ -102,7 +102,7 @@
                         @endif
                     @endforeach
                     </tbody></table>
-                    <div id="bom-empty-state" class="text-muted text-center py-3 {{ count($oldComponents) ? 'd-none' : '' }}">Pilih material untuk mulai mengisi BOM.</div>
+                    <div id="bom-empty-state" class="text-muted text-center py-3 {{ count($oldComponents) ? 'd-none' : '' }}">{{ __('ppic.empty_bom_material') }}</div>
                 </div>
             </section>
         </div>
@@ -117,13 +117,13 @@
 
 <div class="modal fade" id="bomMaterialModal" tabindex="-1" aria-labelledby="bomMaterialModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
-        <div class="modal-header"><div><h5 class="modal-title mb-1" id="bomMaterialModalTitle">Pilih Item Material / Support</h5><small class="text-muted">Cari dan pilih item dari daftar</small></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-header"><div><h5 class="modal-title mb-1" id="bomMaterialModalTitle">{{ __('ppic.select_material_title') }}</h5><small class="text-muted">{{ __('ppic.pick_material_help') }}</small></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('ui.common.close') }}"></button></div>
         <div class="modal-body">
             <div class="table-responsive">
                 <table class="table table-hover align-middle w-100" id="bomMaterialOptionsTable">
                     <thead><tr>
                         <th>{{ __('variants.stock_parent_code') }}</th><th>{{ __('variants.stock_sku') }}</th>
-                        <th>Nama Item</th>
+                        <th>{{ __('ui.common.item_name') }}</th>
                         <th>{{ __('ui.common.category') }}</th>
                         <th>{{ __('ui.common.unit') }}</th>
                         <th>{{ __('ui.common.action') }}</th>
@@ -131,7 +131,7 @@
                     <tbody></tbody>
                 </table>
             </div>
-        </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button></div>
+        </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('ui.common.close') }}</button></div>
     </div></div>
 </div>
 @endsection
@@ -169,6 +169,7 @@
     function initializeMaterialTable() {
         if (materialTable) return;
         materialTable = $('#bomMaterialOptionsTable').DataTable({
+            language: @include('admin.partials.datatable-language'),
             data: items,
             pageLength: 10,
             lengthMenu: [5, 10, 50, 100],
@@ -271,7 +272,10 @@
     });
     let styleTable;
     $('#bomStyleModal').on('shown.bs.modal', function () {
-        if (!styleTable) styleTable = $('#bomStyleTable').DataTable({pageLength: 10});
+        if (!styleTable) styleTable = $('#bomStyleTable').DataTable({
+            language: @include('admin.partials.datatable-language'),
+            pageLength: 10,
+        });
         styleTable.columns.adjust();
     });
     $(document).on('click', '.choose-bom-style', function () {

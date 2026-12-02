@@ -68,6 +68,7 @@
             const money = value => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value || 0));
             const safe = value => $('<div>').text(value ?? '').html();
             const table = $('#purchase-requests-table').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 processing: true,
                 serverSide: true,
                 responsive: true,
@@ -78,7 +79,7 @@
                 columns: [
                     { data: 'id', orderable: false, searchable: false, render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1 },
                     { data: 'number', name: 'number' },
-                    { data: 'created_at', name: 'created_at', render: data => data ? new Date(data).toLocaleString('id-ID') : '—' },
+                    { data: 'effective_document_date', name: 'effective_document_date', searchable: false, render: data => data ? new Date(data + 'T00:00:00').toLocaleDateString('id-ID') : '—' },
                     { data: 'material_request_number', name: 'material_request.number', orderable: false, searchable: false },
                     { data: 'buyer_po_number', orderable: false, searchable: false, defaultContent: '—' },
                     { data: 'production_item', orderable: false, searchable: false, defaultContent: '—' },

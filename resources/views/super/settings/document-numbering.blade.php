@@ -1,11 +1,13 @@
 @extends('layouts.admin')
 
+@section('title', __('ui.nav.document_numbering'))
+
 @section('content')
     <div class="page-header">
         <div>
-            <h4 class="page-title mb-1">Document Numbering</h4>
+            <h4 class="page-title mb-1">{{ __('ui.nav.document_numbering') }}</h4>
             <span class="text-muted">
-                Pengaturan nomor dokumen ERP
+                {{ __('admin_settings.numbering.subtitle') }}
             </span>
         </div>
     </div>
@@ -17,7 +19,7 @@
 
                 <div class="card-header">
                     <h6 class="mb-0">
-                        Nomor Dokumen
+                        {{ __('ui.nav.document_numbering') }}
                     </h6>
                 </div>
 
@@ -28,9 +30,9 @@
                         <i data-feather="info" class="me-2 mt-1"></i>
 
                         <div>
-                            <strong>Format nomor dokumen</strong>
+                            <strong>{{ __('admin_settings.numbering.format_help') }}</strong>
                             <div class="mt-1">
-                                Gunakan placeholder berikut:
+                                {{ __('admin_settings.numbering.placeholders') }}
                                 <code>{PREFIX}</code>,
                                 <code>{YYYY}</code>,
                                 <code>{YY}</code>,
@@ -49,31 +51,31 @@
                             <thead>
                                 <tr>
                                     <th style="min-width: 180px;">
-                                        Document
+                                        {{ __('admin_settings.numbering.document') }}
                                     </th>
 
                                     <th style="min-width: 120px;">
-                                        Prefix
+                                        {{ __('admin_settings.numbering.prefix') }}
                                     </th>
 
                                     <th style="min-width: 280px;">
-                                        Format
+                                        {{ __('admin_settings.numbering.format') }}
                                     </th>
 
                                     <th style="min-width: 130px;">
-                                        Next Number
+                                        {{ __('admin_settings.numbering.next_number') }}
                                     </th>
 
                                     <th style="min-width: 100px;">
-                                        Digit
+                                        {{ __('admin_settings.numbering.number_length') }}
                                     </th>
 
                                     <th style="min-width: 130px;">
-                                        Reset
+                                        {{ __('admin_settings.numbering.reset_period') }}
                                     </th>
 
                                     <th style="min-width: 90px;" class="text-center">
-                                        Active
+                                        {{ __('ui.common.active') }}
                                     </th>
 
                                     <th style="min-width: 100px;" class="text-center">{{ __('ui.common.action') }}</th>
@@ -89,7 +91,8 @@
                                         {{-- Document --}}
                                         <td>
                                             <div class="fw-semibold">
-                                                {{ ucwords(str_replace('_', ' ', $numbering->document_type)) }}
+                                                @php($typeKey = 'admin_settings.document_types.'.$numbering->document_type)
+                                                {{ \Illuminate\Support\Facades\Lang::has($typeKey) ? __($typeKey) : ucwords(str_replace('_', ' ', $numbering->document_type)) }}
                                             </div>
 
                                             <small class="text-muted">
@@ -111,7 +114,7 @@
                                                 autocomplete="off">
 
                                             <small class="text-muted">
-                                                Contoh:
+                                                {{ __('admin_settings.numbering.example') }}:
                                                 <span class="format-preview">
                                                     {{ str_replace(
                                                         ['{PREFIX}', '{YYYY}', '{YY}', '{MM}', '{DD}', '{NUMBER}'],
@@ -148,15 +151,15 @@
                                             <select class="form-select form-select-sm numbering-input"
                                                 data-field="reset_period">
                                                 <option value="never" @selected($numbering->reset_period === 'never')>
-                                                    Never
+                                                    {{ __('admin_settings.numbering.never') }}
                                                 </option>
 
                                                 <option value="yearly" @selected($numbering->reset_period === 'yearly')>
-                                                    Yearly
+                                                    {{ __('admin_settings.numbering.yearly') }}
                                                 </option>
 
                                                 <option value="monthly" @selected($numbering->reset_period === 'monthly')>
-                                                    Monthly
+                                                    {{ __('admin_settings.numbering.monthly') }}
                                                 </option>
                                             </select>
                                         </td>
@@ -173,7 +176,7 @@
                                         <td class="text-center">
 
                                             <button type="button" class="btn btn-primary btn-sm btn-save-numbering"
-                                                title="Simpan perubahan">
+                                                title="{{ __('ui.common.save_changes') }}">
                                                 <i data-feather="save"></i>
                                                 <span class="save-text d-none">{{ __('ui.common.save') }}</span>
                                             </button>
@@ -189,7 +192,7 @@
                                             <i data-feather="file-text" style="width:40px;height:40px;" class="mb-2"></i>
 
                                             <div>
-                                                Belum ada document numbering.
+                                                {{ __('admin_settings.numbering.empty') }}
                                             </div>
                                         </td>
                                     </tr>
@@ -235,7 +238,7 @@
 
                 Swal.fire({
                     icon: 'success',
-                    title: 'Berhasil',
+                    title: @js(__('ui.master.success')),
                     text: message,
                     timer: 1500,
                     showConfirmButton: false
@@ -254,7 +257,7 @@
 
                 Swal.fire({
                     icon: 'error',
-                    title: 'Gagal',
+                    title: @js(__('ui.master.failure')),
                     text: message
                 });
 
@@ -343,7 +346,7 @@
                     if (!updateUrl) {
 
                         showError(
-                            'URL update document numbering tidak ditemukan.'
+                            @js(__('admin_settings.numbering.missing_url'))
                         );
 
                         return;
@@ -391,7 +394,7 @@
 
                         $row.find('[data-field="prefix"]').focus();
 
-                        showError('Prefix wajib diisi.');
+                        showError(@js(__('admin_settings.numbering.prefix_required')));
 
                         return;
                     }
@@ -401,7 +404,7 @@
 
                         $row.find('[data-field="format"]').focus();
 
-                        showError('Format nomor wajib diisi.');
+                        showError(@js(__('admin_settings.numbering.format_required')));
 
                         return;
                     }
@@ -412,7 +415,7 @@
                         $row.find('[data-field="next_number"]').focus();
 
                         showError(
-                            'Next Number minimal adalah 1.'
+                            @js(__('admin_settings.numbering.next_min'))
                         );
 
                         return;
@@ -428,7 +431,7 @@
                         $row.find('[data-field="number_length"]').focus();
 
                         showError(
-                            'Digit harus antara 1 sampai 10.'
+                            @js(__('admin_settings.numbering.digits_range'))
                         );
 
                         return;
@@ -443,12 +446,12 @@
 
                     Swal.fire({
 
-                        title: 'Simpan perubahan?',
+                        title: @js(__('admin_settings.numbering.confirm_save')),
 
-                        html: 'Prefix: <strong>' +
+                        html: @js(__('admin_settings.numbering.prefix')) + ': <strong>' +
                             $('<div>').text(prefix).html() +
                             '</strong><br>' +
-                            'Format: <strong>' +
+                            @js(__('admin_settings.numbering.format')) + ': <strong>' +
                             $('<div>').text(format).html() +
                             '</strong>',
 
@@ -456,9 +459,9 @@
 
                         showCancelButton: true,
 
-                        confirmButtonText: 'Ya, Simpan',
+                        confirmButtonText: @js(__('ui.common.save')),
 
-                        cancelButtonText: 'Batal',
+                        cancelButtonText: @js(__('ui.common.cancel')),
 
                         reverseButtons: true
 
@@ -538,14 +541,14 @@
 
                                     showSuccess(
                                         response.message ||
-                                        'Document numbering berhasil diperbarui.'
+                                        @js(__('admin_settings.numbering.saved'))
                                     );
 
                                 } else {
 
                                     showError(
                                         response.message ||
-                                        'Document numbering gagal diperbarui.'
+                                        @js(__('admin_settings.numbering.failed'))
                                     );
 
                                 }
@@ -562,7 +565,7 @@
                             error: function(xhr) {
 
                                 let message =
-                                    'Terjadi kesalahan saat menyimpan data.';
+                                    @js(__('admin_settings.save_failed'));
 
 
                                 /*
@@ -633,7 +636,7 @@
                                 else if (xhr.status === 401) {
 
                                     message =
-                                        'Session login sudah berakhir. Silakan login kembali.';
+                                        @js(__('admin_settings.numbering.session_expired'));
 
                                 }
 
@@ -644,7 +647,7 @@
                                 else if (xhr.status === 403) {
 
                                     message =
-                                        'Anda tidak memiliki permission untuk mengubah document numbering.';
+                                        @js(__('admin_settings.numbering.forbidden'));
 
                                 }
 
@@ -655,7 +658,7 @@
                                 else if (xhr.status === 404) {
 
                                     message =
-                                        'Document numbering tidak ditemukan.';
+                                        @js(__('admin_settings.numbering.not_found'));
 
                                 }
 

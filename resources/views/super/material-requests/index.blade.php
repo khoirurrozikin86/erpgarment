@@ -89,6 +89,12 @@
                     <div class="row g-3 g-xl-4">
                         <div class="col-lg-6">
                             <div class="row g-2 align-items-center mb-2">
+                                <label for="mr_document_date" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.common.request_date') }}</label>
+                                <div class="col-md-8">
+                                    <input type="date" class="form-control form-control-sm" id="mr_document_date" name="document_date" value="{{ now()->toDateString() }}" required>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-center mb-2">
                                 <label for="request_department" class="col-md-4 col-form-label col-form-label-sm">{{ __('ui.common.department') }}</label>
                                 <div class="col-md-8">
                                     <input type="text" class="form-control form-control-sm" id="request_department" name="department" maxlength="120" placeholder="{{ __('ui.workflow.department_example') }}">
@@ -223,7 +229,7 @@
         </div>
         <div class="modal fade" id="mrBomPicker" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
             <div class="modal-header"><h5>{{ __('variants.choose_bom') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('ui.common.close') }}"></button></div>
-            <div class="modal-body"><p class="text-muted">{{ __('variants.mo_bom_picker_hint') }}</p><div class="table-responsive"><table id="mrBomPickerTable" class="table table-bordered w-100"><thead><tr><th>{{ __('variants.bom_number') }}</th><th>Style</th><th>{{ __('variants.bom_type') }}</th><th>{{ __('ui.workflow.bom_version') }}</th><th>{{ __('ui.common.actions') }}</th></tr></thead></table></div></div>
+            <div class="modal-body"><p class="text-muted">{{ __('variants.mo_bom_picker_hint') }}</p><div class="table-responsive"><table id="mrBomPickerTable" class="table table-bordered w-100"><thead><tr><th>{{ __('variants.bom_number') }}</th><th>{{ __('ui.workflow.style') }}</th><th>{{ __('variants.bom_type') }}</th><th>{{ __('ui.workflow.bom_version') }}</th><th>{{ __('ui.common.actions') }}</th></tr></thead></table></div></div>
         </div></div></div>
         <div class="modal fade" id="mrSourcePicker" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
@@ -301,7 +307,7 @@
                 if (materials.length && !createPage) {
                     section.append($('<h6>').text(@json(__('variants.material_calculation'))));
                     section.append($('<p class="small text-muted">').text(@json(__('variants.calculation_hint'))));
-                    section.append(makeTable([@json(__('ui.nav.styles')), @json(__('ui.workflow.color')), @json(__('ui.workflow.size')), @json(__('ui.common.item')), @json(__('ui.common.unit')), @json(__('variants.order_qty')), 'Consumption', @json(__('variants.bom_output')), @json(__('variants.allowance'))+' %', @json(__('variants.required')), @json(__('ui.workflow.issued_quantity')), @json(__('variants.request_qty'))], materials.map(m => [m.style,m.color || '—',m.size || '—',m.code+' — '+m.name,m.unit,number(m.order_quantity),number(m.consumption),number(m.bom_output_quantity),number(m.allowance_percent),number(m.required_quantity),number(m.issued_quantity),number(m.request_quantity)])));
+                    section.append(makeTable([@json(__('ui.nav.styles')), @json(__('ui.workflow.color')), @json(__('ui.workflow.size')), @json(__('ui.common.item')), @json(__('ui.common.unit')), @json(__('variants.order_qty')), @js(__('ppic.consumption')), @json(__('variants.bom_output')), @json(__('variants.allowance'))+' %', @json(__('variants.required')), @json(__('ui.workflow.issued_quantity')), @json(__('variants.request_qty'))], materials.map(m => [m.style,m.color || '—',m.size || '—',m.code+' — '+m.name,m.unit,number(m.order_quantity),number(m.consumption),number(m.bom_output_quantity),number(m.allowance_percent),number(m.required_quantity),number(m.issued_quantity),number(m.request_quantity)])));
                 }
                 return section;
             }
@@ -384,7 +390,7 @@
                 target.append($('<p class="small text-muted">').text(@json(__('variants.same_request_rows'))));
                 const table = $('<table class="table table-sm table-bordered align-middle">');
                 const header = $('<tr>');
-                [@json(__('ui.common.item')), @json(__('ui.workflow.size')), @json(__('ui.workflow.color')), @json(__('variants.order_qty')), 'Consumption', @json(__('variants.allowance'))+' %', @json(__('variants.request_qty')), @json(__('ui.common.unit'))].forEach(label=>header.append($('<th class="text-nowrap">').text(label)));
+                [@json(__('ui.common.item')), @json(__('ui.workflow.size')), @json(__('ui.workflow.color')), @json(__('variants.order_qty')), @js(__('ppic.consumption')), @json(__('variants.allowance'))+' %', @json(__('variants.request_qty')), @json(__('ui.common.unit'))].forEach(label=>header.append($('<th class="text-nowrap">').text(label)));
                 table.append($('<thead>').append(header));
                 const body = $('<tbody>'); let previous = null;
                 const number = value => value === undefined || value === null ? '—' : Number(value).toLocaleString(undefined,{maximumFractionDigits:4});
@@ -467,6 +473,7 @@
                 activeProductRow = button.closest('tr');
                 if (!productPickerTable) {
                     productPickerTable = $('#materialRequestProductPickerTable').DataTable({
+                        language: @include('admin.partials.datatable-language'),
                         data: products.filter(p => !p.parent_product_id),
                         responsive: true,
                         pageLength: 10,
@@ -517,6 +524,7 @@
                     const rows = sourceKind === 'mo' ? productionOrders : products.filter(p => p.finished_good).map(p => ({...p, number: '—', quantity: null}));
                     if (!sourceTable) {
                         sourceTable = $('#mrSourcePickerTable').DataTable({
+                            language: @include('admin.partials.datatable-language'),
                             data: rows, pageLength: 10, lengthMenu: [10, 25, 50, 100], scrollX: true,
                             columns: ['number', 'code', 'name', 'style', 'color', 'size', 'quantity', 'unit'].map(key => ({
                                 data: key, defaultContent: '—',
@@ -635,6 +643,7 @@
                         return;
                     }
                     if (!bomPickerTable) bomPickerTable = $('#mrBomPickerTable').DataTable({
+                        language: @include('admin.partials.datatable-language'),
                         data:[], pageLength:10, columns:[
                             {data:'number',render:$.fn.dataTable.render.text()},
                             {data:'style',defaultContent:'—',render:$.fn.dataTable.render.text()},
@@ -723,6 +732,7 @@
             @endcan
 
             const table = $('#material-requests-table').DataTable({
+                language: @include('admin.partials.datatable-language'),
                 processing: true,
                 serverSide: true,
                 responsive: true,
@@ -733,7 +743,7 @@
                 columns: [
                     { data: 'id', orderable: false, searchable: false, render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1 },
                     { data: 'number', name: 'number' },
-                    { data: 'created_at', name: 'created_at', render: data => data ? new Date(data).toLocaleString('id-ID') : '—' },
+                    { data: 'effective_document_date', name: 'effective_document_date', searchable: false, render: data => data ? new Date(data + 'T00:00:00').toLocaleDateString('id-ID') : '—' },
                     { data: 'buyer_po_number', orderable: false, searchable: false, defaultContent: '—' },
                     { data: 'product_label', orderable: false, searchable: false, defaultContent: '—' },
                     { data: 'production_quantity_display', orderable: false, searchable: false, className: 'text-end', defaultContent: '—' },

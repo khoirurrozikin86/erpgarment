@@ -53,7 +53,7 @@ class EmailSettingService
 
         if (!$setting->is_active || !$setting->mail_host || !$setting->from_email) {
             throw ValidationException::withMessages([
-                'email' => 'Aktifkan dan lengkapi Email Setting sebelum mengirim email.',
+                'email' => __('admin_settings.email.incomplete'),
             ]);
         }
 

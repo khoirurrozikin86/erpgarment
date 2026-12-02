@@ -10,7 +10,7 @@ use App\Domain\Purchasing\Queries\MaterialRequestTableQuery;
 use App\Domain\Purchasing\Services\MaterialRequestPdfItems;
 use App\Domain\Purchasing\Services\ProductionSourceSummary;
 use App\Exports\MaterialRequestsExport;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PrintableDocumentPdf;
 use App\Http\Controllers\Controller;
 use App\Models\MaterialRequest;
 use App\Models\BillOfMaterial;
@@ -93,7 +93,7 @@ class MaterialRequestController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
@@ -177,12 +177,13 @@ class MaterialRequestController extends Controller
             'from_date' => ['nullable', 'date_format:Y-m-d'],
             'to_date' => ['nullable', 'date_format:Y-m-d', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('from_date') && $value < $request->input('from_date')) {
-                    $fail('Tanggal akhir harus sama atau setelah tanggal awal.');
+                    $fail(__('ppic.date_range_invalid'));
                 }
             }],
         ]);
 
         return DataTables::eloquent($query->builder($filters['from_date'] ?? now()->subMonthNoOverflow()->toDateString(), $filters['to_date'] ?? now()->toDateString()))
+            ->orderColumn('effective_document_date', 'COALESCE(document_date, DATE(created_at)) $1')
             ->addColumn('requester_name', fn (MaterialRequest $request) => $request->requester?->name ?? __('ui.workflow.deleted_user'))
             ->addColumn('buyer_po_number', fn (MaterialRequest $request) => $request->productionOrder?->buyer_po_number ?: '—')
             ->addColumn('product_label', function (MaterialRequest $request) use ($sourceSummary) {
@@ -265,6 +266,7 @@ class MaterialRequestController extends Controller
     public function store(Request $request, MaterialRequestService $service, CompanyContext $company): JsonResponse
     {
         $data = $request->validate([
+            'document_date' => ['nullable', 'date_format:Y-m-d'],
             'production_order_id' => ['nullable', 'integer', 'exists:production_orders,id'],
             'bill_of_material_id' => ['nullable', 'integer', 'exists:bill_of_materials,id'],
             'output_product_id' => ['nullable', 'integer', 'exists:products,id'],
@@ -378,7 +380,7 @@ class MaterialRequestController extends Controller
         $productionDetails = app(ProductionSourceSummary::class)->lines($materialRequest);
         $viewData = [...$branding->data(), 'materialRequest' => $materialRequest, 'pdfItems' => $pdfItems, 'productionDetails' => $productionDetails];
 
-        return Pdf::loadView('super.material-requests.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.material-requests.pdf', $viewData)
             ->setPaper('a4')
             ->stream($filename);
     }
@@ -396,7 +398,7 @@ class MaterialRequestController extends Controller
         $productionDetails = app(ProductionSourceSummary::class)->lines($materialRequest);
         $viewData = [...$branding->data(), 'materialRequest' => $materialRequest, 'pdfItems' => $pdfItems, 'productionDetails' => $productionDetails];
 
-        return Pdf::loadView('super.material-requests.pdf', $viewData)
+        return app(PrintableDocumentPdf::class)->loadView('super.material-requests.pdf', $viewData)
             ->setPaper('a4')
             ->download($filename);
     }

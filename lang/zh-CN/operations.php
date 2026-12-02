@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'order_source' => '订单来源',
+    'from_mo' => '来自生产订单',
+    'manual_item' => '手动添加物料',
+    'pick_manual_item' => '手动选择物料',
+    'manual' => '手动',
+    'all' => '全部',
+    'choose_mo_details' => '请选择生产订单以加载明细。',
+    'load_mo' => '加载生产订单',
+    'cutting_qty_by_variant' => '按颜色和尺码查看裁剪数量',
+    'item_variant_qty' => '物料明细／款式／颜色／尺码／数量',
+    'total_qty' => '总数量',
+    'account_name' => '账户名称',
+    'receipt_description' => '供应商货物收货凭证',
+    'received_quantity' => '收货数量',
+    'empty_receipt' => '暂无收货明细。',
+    'profit_loss_title' => '损益表',
+    'profit_loss_hint' => '根据所选期间已过账的凭证计算。',
+    'profit_loss_empty' => '此期间的收入或费用科目没有已过账的凭证。',
+    'total_revenue' => '收入合计',
+    'total_expenses' => '费用合计',
+    'net_profit_loss' => '净利润／（亏损）',
+    'account_group' => '科目组',
+];

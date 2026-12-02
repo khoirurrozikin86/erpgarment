@@ -16,7 +16,7 @@ class IssuePurchaseOrderAction
         return DB::transaction(function () use ($order) {
             $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($order->id);
             if ($order->status !== 'draft') {
-                throw ValidationException::withMessages(['status' => 'Hanya Purchase Order berstatus draft yang dapat diterbitkan.']);
+                throw ValidationException::withMessages(['status' => __('ppic.po_draft_required')]);
             }
 
             $oldValues = $order->toArray();
