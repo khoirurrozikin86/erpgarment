@@ -2,6 +2,7 @@
 
 namespace App\Domain\Subcontract\Queries;
 
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
 use App\Models\{Product, ProductionOrder, SubcontractSemiFinishedItem};
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,7 +37,7 @@ class SubcontractSemiFinishedTableQuery
 
     public function productionOrders(int $companyId): Builder
     {
-        return ProductionOrder::query()->where('company_id', $companyId)
+        return SubcontractProductionWip::stageOutput(SubcontractProductionWip::openOrders(ProductionOrder::query()->where('company_id', $companyId)))
             ->with(['outputProduct.parentProduct:id,code', 'outputProduct.category:id,name'])->select(['id', 'number', 'buyer_po_number', 'output_product_id', 'planned_quantity', 'order_color', 'order_size'])
             ->latest('id');
     }

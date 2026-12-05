@@ -3,6 +3,7 @@
 namespace App\Domain\Manufacturing\Services;
 
 use App\Models\ProductionOrder;
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
 
 /** Balances belong to one MO detail, never to the shared MO number. */
 class ProductionStageBalance
@@ -24,6 +25,11 @@ class ProductionStageBalance
             ? (float) (clone $used)->sum('good_quantity') + (float) (clone $used)->sum('rejected_quantity')
             : (float) $used->sum('input_quantity');
 
-        return round(max(0, $available - $processed), 4);
+        $previousStage = self::STAGES[$index - 1] ?? null;
+        $outside = isset(SubcontractProductionWip::NEXT_STAGE[$previousStage])
+            ? app(SubcontractProductionWip::class)->outstanding($order, $previousStage)
+            : 0;
+
+        return round(max(0, $available - $processed - $outside), 4);
     }
 }

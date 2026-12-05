@@ -35,6 +35,27 @@ class WipPositionReportQuery
                 ->selectRaw('CASE WHEN e.processed_at >= ? THEN 1 ELSE 0 END as period_activity', [$from]);
             $events = $events ? $events->unionAll($part) : $part;
         }
+        $subcontract = DB::table('subcontract_material_issue_items as i')
+            ->join('subcontract_material_issue_documents as d', 'd.id', '=', 'i.document_id')
+            ->join('production_orders as o', 'o.id', '=', 'i.production_order_id')
+            ->join('products as p', 'p.id', '=', 'o.output_product_id')
+            ->leftJoin('products as parent', 'parent.id', '=', 'p.parent_product_id')
+            ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+            ->where('o.company_id', $companyId)->where('d.company_id', $companyId)
+            ->where('d.status', 'confirmed')->whereNull('d.deleted_at')->where('d.issue_date', '<', $until->toDateString())
+            ->whereIn('i.source_stage', ['cutting', 'sewing'])
+            ->select(['o.id as production_order_id', 'o.number as mo_number', 'o.planned_quantity', 'p.id as product_id', 'p.code as sku_code', 'p.name', 'u.symbol', 'u.name as unit_name'])
+            ->selectRaw('? as category_name, ? as category_code', [__('ui.workflow.work_in_process'), 'WIP'])
+            ->selectRaw('COALESCE(parent.code, p.code) as code')
+            ->selectRaw('COALESCE(o.style_code, p.style_code) as style_code, COALESCE(o.order_color, p.color) as color, COALESCE(o.order_size, p.size) as size');
+        $internal = (clone $subcontract)->selectRaw("CASE i.source_stage WHEN 'cutting' THEN 'CUT' ELSE 'SEW' END as position")
+            ->selectRaw('CASE WHEN i.source_issue_item_id IS NULL THEN -i.quantity ELSE i.quantity END as quantity')
+            ->selectRaw('CASE WHEN d.issue_date >= ? THEN 1 ELSE 0 END as period_activity', [$from->toDateString()]);
+        $external = $subcontract->selectRaw("CASE i.source_stage WHEN 'cutting' THEN 'CUT-SUB' ELSE 'SEW-SUB' END as position")
+            ->selectRaw('CASE WHEN i.source_issue_item_id IS NULL THEN i.quantity ELSE -i.quantity END as quantity')
+            ->selectRaw('CASE WHEN d.issue_date >= ? THEN 1 ELSE 0 END as period_activity', [$from->toDateString()]);
+        $events->unionAll($internal)->unionAll($external);
+
         return DB::query()->fromSub($events, 'wip_events')
             ->select(['production_order_id', 'mo_number', 'planned_quantity', 'product_id', 'code', 'name', 'category_name', 'style_code', 'color', 'size', 'symbol', 'unit_name', 'position'])
             ->selectRaw('SUM(quantity) as quantity')
@@ -47,6 +68,6 @@ class WipPositionReportQuery
             })
             ->groupBy('production_order_id', 'mo_number', 'planned_quantity', 'product_id', 'code', 'name', 'category_name', 'style_code', 'color', 'size', 'symbol', 'unit_name', 'position')
             ->havingRaw('SUM(quantity) <> 0 OR SUM(period_activity) > 0')
-            ->orderBy('code')->orderByRaw("CASE position WHEN 'CUT' THEN 1 WHEN 'SEW' THEN 2 ELSE 3 END")->orderBy('product_id');
+            ->orderBy('code')->orderByRaw("CASE position WHEN 'CUT' THEN 1 WHEN 'CUT-SUB' THEN 2 WHEN 'SEW' THEN 3 WHEN 'SEW-SUB' THEN 4 ELSE 5 END")->orderBy('product_id');
     }
 }

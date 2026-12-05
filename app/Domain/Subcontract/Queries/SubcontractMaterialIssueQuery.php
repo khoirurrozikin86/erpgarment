@@ -9,7 +9,7 @@ class SubcontractMaterialIssueQuery
     protected string $issueKind = 'raw';
     public function builder(int $companyId, array $filters): Builder
     {
-        return SubcontractMaterialIssueItem::with(['document.contract','document.receiver','document.confirmer','product.unit', 'product.parentProduct:id,code', 'product.category:id,name'])
+        return SubcontractMaterialIssueItem::with(['document.contract','document.receiver','document.confirmer','productionOrder:id,number','sourceIssueItem.document:id,number','product.unit', 'product.parentProduct:id,code', 'product.category:id,name'])
             ->whereHas('document',fn(Builder $q)=>$q->where('company_id',$companyId)->where('issue_kind',$this->issueKind)->where('issue_date','>=',$filters['from_date'])->where('issue_date','<=',$filters['to_date']))
             ->when($filters['search']??null,function(Builder $q,string $search){
                 $q->where(function(Builder $q)use($search){

@@ -2,6 +2,7 @@
 namespace App\Domain\Subcontract\Actions;
 
 use App\Domain\Audit\Services\AuditLogService;
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
 use App\Models\{Product,ProductStock,StockMovement,SubcontractMaterialIssueDocument};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,9 +17,16 @@ class ConfirmSubcontractMaterialIssueAction
             if($document->status!=='draft')throw ValidationException::withMessages(['document'=>__($translation.'.already_confirmed')]);
             $items=$document->items()->orderBy('product_id')->orderBy('id')->lockForUpdate()->get();
             if($items->isEmpty())throw ValidationException::withMessages(['items'=>__($translation.'.items_required')]);
-            $before=$document->load('items')->toArray();
             // Consistent lock order; repeated product lines consume the same locked stock sequentially.
-            foreach($items->groupBy('product_id')->sortKeys() as $productId=>$lines){
+            $linked = $items->whereNotNull('production_order_id');
+            if ($document->issue_kind === 'wip' && $linked->count() !== $items->count()) {
+                throw ValidationException::withMessages(['items' => __('subcontract_wip_flow.mo_required')]);
+            }
+            if ($linked->isNotEmpty()) {
+                app(SubcontractProductionWip::class)->validateIssue($document, $linked);
+            }
+            $before = $document->setRelation('items', $items)->toArray();
+            foreach($items->whereNull('production_order_id')->groupBy('product_id')->sortKeys() as $productId=>$lines){
                 $product=Product::whereKey($productId)->lockForUpdate()->firstOrFail();
                 $productQuery=app($document->issue_kind==='wip'?\App\Domain\Subcontract\Queries\SubcontractWipIssueQuery::class:\App\Domain\Subcontract\Queries\SubcontractMaterialIssueQuery::class);
                 if(!$productQuery->products()->whereKey($productId)->exists())throw ValidationException::withMessages(['items'=>__($translation.'.invalid_product')]);

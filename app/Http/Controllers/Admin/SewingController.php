@@ -67,7 +67,7 @@ class SewingController extends Controller
             ->addColumn('cutting_quantity', fn (ProductionOrder $order) => $order->incoming_quantity)
             ->addColumn('sewing_quantity', fn (ProductionOrder $order) => $order->processed_quantity)
             ->addColumn('packing_quantity', fn (ProductionOrder $order) => $order->output_quantity)
-            ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity), 4))
+            ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity - $order->outside_quantity), 4))
             ->addColumn('shortage_quantity', fn (ProductionOrder $order) => round(max(0, $order->planned_quantity - $order->output_quantity), 4))
             ->toJson();
     }

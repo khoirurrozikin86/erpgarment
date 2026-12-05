@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'subcontract_menu' => [
+        'contracts' => 'Mitra & Kontrak',
+        'record_wip' => 'Catat Barang Setengah Jadi',
+        'send_material' => 'Kirim Bahan Baku',
+        'send_wip' => 'Kirim Barang Setengah Jadi',
+        'receive' => 'Terima dari Subkon',
+        'monitor_contracts' => 'Pantau Kontrak',
+        'track_goods' => 'Lacak Barang',
+    ],
     'company_form' => [
         'create' => 'Tambah Company',
         'created' => 'Company berhasil dibuat.',
@@ -976,6 +985,10 @@ return [
         'forgot_password' => 'Lupa kata sandi?',
     ],
     'welcome' => [
+        'preview_platform' => 'Satu Platform',
+        'preview_inventory' => 'Garment + Persediaan',
+        'preview_trace' => 'Pelacakan Produksi',
+        'preview_dimensions' => 'Lot · WIP · Karton',
         'brand' => 'ERP Garment · IT Inventory',
         'features' => 'Fitur',
         'modules' => 'Modul',

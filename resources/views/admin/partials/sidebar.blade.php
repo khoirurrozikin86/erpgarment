@@ -241,23 +241,23 @@
             @canany(['subcontract-contracts.view', 'subcontract-semi-finished.view', 'subcontract-material-issues.view', 'subcontract-wip-issues.view', 'subcontract-receipts.view'])
                 <x-sidebar-group :label="__('ui.nav.subcontract_group')" icon="briefcase">
                     @can('subcontract-contracts.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.index', 'super.subcontract.subcontractors.*', 'super.subcontract.contracts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="briefcase"></i><span class="link-title">{{ __('ui.subcontract.contracts_title') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.index', 'super.subcontract.subcontractors.*', 'super.subcontract.contracts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="briefcase"></i><span class="link-title">{{ __('ui.subcontract_menu.contracts') }}</span></a></li>
                     @endcan
                     @can('subcontract-semi-finished.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.semi-finished.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.semi-finished.*') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.nav.subcontract_semi_finished') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.semi-finished.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.semi-finished.*') ? 'active' : '' }}"><i class="link-icon" data-feather="layers"></i><span class="link-title">{{ __('ui.subcontract_menu.record_wip') }}</span></a></li>
                     @endcan
                     @can('subcontract-material-issues.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.material-issues.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.material-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="send"></i><span class="link-title">{{ __('subcontract_material_issue.title') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.material-issues.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.material-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="send"></i><span class="link-title">{{ __('ui.subcontract_menu.send_material') }}</span></a></li>
                     @endcan
                     @can('subcontract-wip-issues.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.wip-issues.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.wip-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="send"></i><span class="link-title">{{ __('subcontract_wip_issue.title') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.wip-issues.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.wip-issues.*') ? 'active' : '' }}"><i class="link-icon" data-feather="send"></i><span class="link-title">{{ __('ui.subcontract_menu.send_wip') }}</span></a></li>
                     @endcan
                     @can('subcontract-receipts.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.receipts.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="inbox"></i><span class="link-title">{{ __('subcontract_receipt.title') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.receipts.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.receipts.*') ? 'active' : '' }}"><i class="link-icon" data-feather="inbox"></i><span class="link-title">{{ __('ui.subcontract_menu.receive') }}</span></a></li>
                     @endcan
                     @can('subcontract-contracts.view')
-                        <li class="nav-item"><a href="{{ route('super.subcontract.contract-monitoring.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.contract-monitoring.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('subcontract_contract_monitoring.title') }}</span></a></li>
-                        <li class="nav-item"><a href="{{ route('super.subcontract.goods-monitoring.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.goods-monitoring.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('subcontract_goods_monitoring.title') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.contract-monitoring.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.contract-monitoring.*') ? 'active' : '' }}"><i class="link-icon" data-feather="clipboard"></i><span class="link-title">{{ __('ui.subcontract_menu.monitor_contracts') }}</span></a></li>
+                        <li class="nav-item"><a href="{{ route('super.subcontract.goods-monitoring.index') }}" class="nav-link {{ request()->routeIs('super.subcontract.goods-monitoring.*') ? 'active' : '' }}"><i class="link-icon" data-feather="package"></i><span class="link-title">{{ __('ui.subcontract_menu.track_goods') }}</span></a></li>
                     @endcan
                 </x-sidebar-group>
             @endcanany

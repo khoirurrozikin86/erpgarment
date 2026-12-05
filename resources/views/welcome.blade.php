@@ -862,7 +862,7 @@
 
                     <div class="brand-name">
                         <strong>{{ $companyName }}</strong>
-                        <span>ERP Garment · IT Inventory</span>
+                        <span>{{ __('ui.welcome.brand') }}</span>
                     </div>
                 </a>
 
@@ -937,7 +937,7 @@
                             <span class="window-dot"></span>
                             <span class="window-dot"></span>
                             <span class="window-dot"></span>
-                            <span class="window-title">ERP Garment · IT Inventory</span>
+                            <span class="window-title">{{ __('ui.welcome.brand') }}</span>
                         </div>
 
                         <div class="erp-preview">
@@ -1022,8 +1022,8 @@
                     </div>
 
                     <div class="floating-badge">
-                        <small>Satu Platform</small>
-                        <strong>Garment <span>+</span>{{ __('ui.common.inventory') }}</strong>
+                        <small>{{ __('ui.welcome.preview_platform') }}</small>
+                        <strong>{{ __('ui.welcome.preview_inventory') }}</strong>
                     </div>
 
                     <div class="floating-payment">
@@ -1035,8 +1035,8 @@
                             </svg>
                         </div>
                         <div>
-                            <small>Pelacakan Produksi</small>
-                            <strong>Lot · WIP · Karton</strong>
+                            <small>{{ __('ui.welcome.preview_trace') }}</small>
+                            <strong>{{ __('ui.welcome.preview_dimensions') }}</strong>
                         </div>
                     </div>
 

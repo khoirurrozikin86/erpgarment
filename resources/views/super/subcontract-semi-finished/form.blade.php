@@ -14,9 +14,6 @@
             @method('PUT')
         @endif
         <div class="card-body">
-            @if($errors->any())
-                <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
-            @endif
             <div class="row g-3 g-xl-4">
                 <div class="col-lg-6">
                     <div class="row g-2 align-items-center mb-2">
@@ -96,6 +93,15 @@
 @endsection
 
 @push('scripts')
+@if ($errors->any())
+    <script>
+        Swal.fire({
+            icon: 'error',
+            title: @json(__('ui.workflow.failure')),
+            text: @json($errors->first())
+        });
+    </script>
+@endif
 <script>
 $(function () {
     const productModal = new bootstrap.Modal(document.getElementById('semiFinishedProductModal'));
@@ -131,17 +137,31 @@ $(function () {
     $('#semiFinishedMoModal').on('shown.bs.modal', () => mos.columns.adjust());
     $('#chooseSemiFinishedProduct').on('click',()=>{productModal.show();products.ajax.reload()});
     $('#chooseSemiFinishedMo').on('click',()=>{moModal.show();mos.ajax.reload()});
-    $('#clearSemiFinishedMo').on('click',()=>{$('#semiFinishedMoId,#semiFinishedMoNumber').val('')});
+    function applyMo(id, number, buyerPo, product) {
+        $('#semiFinishedMoId').val(id ?? '');
+        $('#semiFinishedMoNumber').val(number ?? '');
+        $('#semiFinishedBuyerPo').val(buyerPo ?? '').prop('readOnly', Boolean(id));
+        $('#chooseSemiFinishedProduct').prop('disabled', Boolean(id));
+        fillProduct(product ?? {});
+    }
+    $('#clearSemiFinishedMo').on('click', () => applyMo(null, null, null, null));
     $('#semiFinishedProductsTable').on('click','.js-select-semi-finished-product', function () {
         const row = products.row(this.closest('tr')).data();
         const identity = Object.fromEntries(itemFields.map(field => [field, row['item_' + field]]));
         fillProduct({...identity, id: row.id, unit: row.unit_label});
         productModal.hide();
     });
-    $(document).on('click','.js-select-semi-finished-mo',function(){const b=$(this);$('#semiFinishedMoId').val(b.data('id'));$('#semiFinishedMoNumber').val(b.data('number'));if(b.data('buyer-po'))$('#semiFinishedBuyerPo').val(b.data('buyer-po'));moModal.hide()});
-    fillProduct(@json($entry['product'] ?? []));
-    $('#semiFinishedMoId').val(@json($entry['production_order_id'] ?? null));
-    $('#semiFinishedMoNumber').val(@json($entry['mo_number'] ?? null));
+    $(document).on('click', '.js-select-semi-finished-mo', function () {
+        const row = mos.row(this.closest('tr')).data();
+        applyMo(row.id, row.number, row.buyer_po_number, row.wip_product);
+        moModal.hide();
+    });
+    const entry = @json($entry);
+    if (entry.production_order_id) {
+        applyMo(entry.production_order_id, entry.mo_number, entry.buyer_po_number, entry.product);
+    } else {
+        fillProduct(entry.product ?? {});
+    }
 });
 </script>
 @endpush

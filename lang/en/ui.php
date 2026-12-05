@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'subcontract_menu' => [
+        'contracts' => 'Partners & Contracts',
+        'record_wip' => 'Record Semi-Finished Goods',
+        'send_material' => 'Send Raw Materials',
+        'send_wip' => 'Send Semi-Finished Goods',
+        'receive' => 'Receive from Subcontractor',
+        'monitor_contracts' => 'Monitor Contracts',
+        'track_goods' => 'Track Goods',
+    ],
     'company_form' => [
         'create' => 'Add Company',
         'created' => 'Company created.',
@@ -977,6 +986,10 @@ return [
         'forgot_password' => 'Forgot your password?',
     ],
     'welcome' => [
+        'preview_platform' => 'One Platform',
+        'preview_inventory' => 'Garment + Inventory',
+        'preview_trace' => 'Production Tracking',
+        'preview_dimensions' => 'Lots · WIP · Cartons',
         'brand' => 'Garment ERP · IT Inventory',
         'features' => 'Features',
         'modules' => 'Modules',

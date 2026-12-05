@@ -127,6 +127,7 @@ class SaveCuttingAction
     }
     private function assertNoDownstream(ProductionOrder $order): void
     {
+        app(\App\Domain\Subcontract\Services\SubcontractProductionWip::class)->assertStageUnshipped($order, 'cutting');
         if($order->stageEntries()->whereIn('stage',['sewing','finishing','packing'])->exists()) throw ValidationException::withMessages(['cutting'=>__('ui.cutting.downstream_exists')]);
     }
 }

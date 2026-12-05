@@ -7,7 +7,8 @@ use App\Domain\Subcontract\Queries\{SubcontractMaterialIssueQuery, SubcontractPr
 use App\Domain\Settings\Services\DocumentNumberService;
 use App\Exports\SubcontractMaterialIssueExport;
 use App\Http\Controllers\Controller;
-use App\Models\{Product, SubcontractContract, SubcontractMaterialIssueDocument};
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
+use App\Models\{ProductionOrder, Product, SubcontractContract, SubcontractMaterialIssueDocument};
 use Illuminate\Http\Request;
 use Illuminate\Validation\{Rule, ValidationException};
 use Maatwebsite\Excel\Facades\Excel;
@@ -20,7 +21,7 @@ class SubcontractMaterialIssueController extends Controller
     protected string $permissionPrefix = 'subcontract-material-issues';
     protected string $numberingType = 'subcontract_material_issue';
     protected function query(): SubcontractMaterialIssueQuery { return app(SubcontractMaterialIssueQuery::class); }
-    private function navigation(): array { return ['routePrefix'=>$this->routePrefix,'translation'=>$this->translation,'permissionPrefix'=>$this->permissionPrefix,'isReceipt'=>$this->issueKind==='receipt']; }
+    private function navigation(): array { return ['routePrefix'=>$this->routePrefix,'translation'=>$this->translation,'permissionPrefix'=>$this->permissionPrefix,'isReceipt'=>$this->issueKind==='receipt','isWip'=>$this->issueKind==='wip']; }
 
     private function filters(Request $request): array
     {
@@ -64,10 +65,27 @@ class SubcontractMaterialIssueController extends Controller
         $subcontractors=$this->issueKind==='receipt'?\App\Models\Subcontractor::where('company_id',$c->id())->where('is_active',true)->orderBy('name')->get(['id','name']):collect();
         $document?->load(['items.product.unit','contract']);
         $number=$document?->number??$numbers->preview($this->numberingType);
-        $lines=array_values(old('items',$document?->items->map->only(['product_id','quantity','style','description'])->all()??[]));
+        $lines=array_values(old('items',$document?->items->map->only(['product_id','quantity','style','description','production_order_id','source_stage','source_issue_item_id'])->all()??[]));
         $products=Product::with(['unit', ...SubcontractProductColumns::RELATIONS])->whereIn('id',collect($lines)->pluck('product_id')->filter())->get()->keyBy('id');
         $productOptions=$products->map(fn($p)=>['id' => $p->id, ...SubcontractProductColumns::values($p), 'unit' => $p->unit?->symbol ?: $p->unit?->name]);
-        return view('super.subcontract-material-issues.form',array_merge(compact('document','contracts','number','lines','productOptions','subcontractors','selectedContract'),$this->navigation()));
+        $moOptions = $this->issueKind === 'wip' ? SubcontractProductionWip::stageOutput(SubcontractProductionWip::openOrders(ProductionOrder::query()->where('company_id', $c->id())))
+            ->with(['outputProduct.parentProduct', 'outputProduct.category'])->orderByDesc('id')->get()
+            ->keyBy('id')->map(fn (ProductionOrder $order) => [
+                ...SubcontractProductColumns::values($order->outputProduct, $order->line_color, $order->line_size),
+                'sku_code' => $order->outputProduct?->code,
+                'unit' => 'PCS', 'style' => $order->model_style, 'mo' => $order->number,
+            ]) : collect();
+        $sourceOptions = $this->issueKind === 'receipt' ? app(SubcontractProductionWip::class)->confirmedLines($c->id())
+            ->whereHas('document', fn ($q) => $q->where('issue_kind', 'wip'))
+            ->with(['document.contract', 'productionOrder', 'product.parentProduct', 'product.category'])
+            ->orderByDesc('id')->get()->keyBy('id')->map(fn ($item) => [
+                ...SubcontractProductColumns::values($item->product, $item->product?->color, $item->product?->size),
+                'sku_code' => $item->product?->code,
+                'unit' => 'PCS', 'style' => $item->style, 'mo' => $item->productionOrder?->number,
+                'number' => $item->document->number, 'source_stage' => $item->source_stage,
+                'receiver' => $item->document->subcontractor_id, 'contract' => $item->document->contract?->contract_number,
+            ]) : collect();
+        return view('super.subcontract-material-issues.form',array_merge(compact('document','contracts','number','lines','productOptions','subcontractors','selectedContract','moOptions','sourceOptions'),$this->navigation()));
     }
     public function products(Request $r)
     {
@@ -103,7 +121,12 @@ class SubcontractMaterialIssueController extends Controller
             'invoice_number'=>['nullable','string','max:100'],
             'invoice_date'=>['nullable','date_format:Y-m-d'],
             'items'=>['required','array','min:1','max:200'],
-            'items.*.product_id'=>['required','integer','exists:products,id'],
+            'items.*.product_id'=>['nullable','required_without_all:items.*.production_order_id,items.*.source_issue_item_id','integer','exists:products,id'],
+            'items.*.production_order_id'=>$this->issueKind === 'wip' ? ['required', 'integer',
+                Rule::exists('production_orders','id')->where('company_id', $c->id())] : ['prohibited'],
+            'items.*.source_stage'=>$this->issueKind === 'wip' ? ['nullable','required_with:items.*.production_order_id',
+                Rule::in(array_keys(SubcontractProductionWip::NEXT_STAGE))] : ['prohibited'],
+            'items.*.source_issue_item_id'=>$this->issueKind === 'receipt' ? ['nullable','integer','min:1'] : ['prohibited'],
             'items.*.quantity'=>['required','numeric','min:0.0001','max:999999999999.9999','decimal:0,4'],
             'items.*.style'=>['nullable','string','max:80'],
             'items.*.description'=>['nullable','string','max:1000'],
@@ -113,7 +136,8 @@ class SubcontractMaterialIssueController extends Controller
         $contract=SubcontractContract::where('company_id',$c->id())->findOrFail($data['contract_id']);
         if((int)$contract->subcontractor_id!==(int)$data['subcontractor_id'])throw ValidationException::withMessages(['subcontractor_id'=>__($this->translation.'.receiver_mismatch')]);
         }
-        $ids=collect($data['items'])->pluck('product_id')->unique();
+        $ids=collect($data['items'])->reject(fn (array $line) => !empty($line['production_order_id']) || !empty($line['source_issue_item_id']))
+            ->pluck('product_id')->unique();
         if($this->query()->products()->whereIn('id',$ids)->count()!==$ids->count())throw ValidationException::withMessages(['items'=>__($this->translation.'.invalid_product')]);
         if($this->issueKind!=='receipt'){unset($data['invoice_number'],$data['invoice_date']);}
         else {$data['vehicle_number']=null;}

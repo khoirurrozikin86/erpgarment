@@ -2,6 +2,7 @@
 namespace App\Domain\Subcontract\Actions;
 
 use App\Domain\Audit\Services\AuditLogService;
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
 use App\Models\{InventoryLot,Product,ProductStock,StockMovement,SubcontractMaterialIssueDocument};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,8 +16,12 @@ class ConfirmSubcontractReceiptAction
             if($document->status!=='draft')throw ValidationException::withMessages(['document'=>__('subcontract_receipt.already_confirmed')]);
             $items=$document->items()->orderBy('product_id')->orderBy('id')->lockForUpdate()->get();
             if($items->isEmpty())throw ValidationException::withMessages(['items'=>__('subcontract_receipt.items_required')]);
-            $before=$document->load('items')->toArray();
-            foreach($items->groupBy('product_id')->sortKeys() as $productId=>$lines){
+            $linked = $items->whereNotNull('production_order_id');
+            if ($linked->isNotEmpty()) {
+                app(SubcontractProductionWip::class)->validateReceipt($document, $linked);
+            }
+            $before = $document->setRelation('items', $items)->toArray();
+            foreach($items->whereNull('production_order_id')->groupBy('product_id')->sortKeys() as $productId=>$lines){
                 $product=Product::whereKey($productId)->lockForUpdate()->firstOrFail();
                 if(!$product->is_active||!$product->track_stock||$product->product_type!=='stock')throw ValidationException::withMessages(['items'=>__('subcontract_receipt.invalid_product')]);
                 ProductStock::firstOrCreate(['product_id'=>$productId],['quantity'=>0,'average_unit_cost'=>0]);

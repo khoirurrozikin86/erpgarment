@@ -18,6 +18,7 @@
                 <th>{{ __('cutting_summary.good') }}</th>
                 <th>{{ __('ui.cutting.rejected') }}</th>
                 <th>{{ __('cutting_summary.sewing_input') }}</th>
+                <th>{{ __('subcontract_wip_flow.outside') }}</th>
                 <th>{{ __('cutting_summary.wip') }}</th>
                 <th>{{ __('variants.sewing_shortage_quantity') }}</th>
                 <th>{{ __('ui.common.status') }}</th>
@@ -48,7 +49,7 @@ $(function(){
         {data: 'sku', name: 'outputProduct.code', defaultContent: '—'},
         {data: 'color', defaultContent: '—', orderable: false, searchable: false},
         {data: 'size', defaultContent: '—', orderable: false, searchable: false},
-        ...['planned_quantity', 'cutting_total', 'cutting_good', 'cutting_reject', 'sewing_input', 'cutting_wip', 'shortage_quantity']
+        ...['planned_quantity', 'cutting_total', 'cutting_good', 'cutting_reject', 'sewing_input', 'outside_quantity', 'cutting_wip', 'shortage_quantity']
             .map(data => ({data, render: quantity, orderable: data === 'planned_quantity', searchable: false, className: 'text-end'})),
         {data: null, orderable: false, searchable: false, render: (data, type, row) => {
             if (Number(row.shortage_quantity) === 0) {

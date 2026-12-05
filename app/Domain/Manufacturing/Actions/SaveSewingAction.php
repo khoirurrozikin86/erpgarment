@@ -74,7 +74,7 @@ class SaveSewingAction
         DB::transaction(function () use ($entry, $userId) {
             $row = ProductionOrderStageEntry::query()->where('stage', 'sewing')->lockForUpdate()->findOrFail($entry->id);
             $order = ProductionOrder::query()->where('company_id', $this->company->id())->lockForUpdate()->findOrFail($row->production_order_id);
-            if ($order->stageEntries()->whereIn('stage', ['finishing', 'packing'])->exists()) throw ValidationException::withMessages(['sewing' => __('ui.sewing.downstream_exists')]);
+            $this->assertNoDownstream($order);
             $old = $row->toArray(); $row->delete();
             $this->audit->log('DELETE', 'SEWING', "Menghapus Sewing {$row->sewing_number}", $row, $old, null, $userId);
         });
@@ -93,5 +93,9 @@ class SaveSewingAction
         $available = app(\App\Domain\Manufacturing\Services\ProductionStageBalance::class)->remaining($order, 'sewing', $exceptId);
         if ($input > $available + 0.0001) throw ValidationException::withMessages(['input_quantity' => __('ui.sewing.qty_exceeds_cutting')]);
     }
-    private function assertNoDownstream(ProductionOrder $order): void { if ($order->stageEntries()->whereIn('stage', ['finishing','packing'])->exists()) throw ValidationException::withMessages(['sewing' => __('ui.sewing.downstream_exists')]); }
+    private function assertNoDownstream(ProductionOrder $order): void
+    {
+        app(\App\Domain\Subcontract\Services\SubcontractProductionWip::class)->assertStageUnshipped($order, 'sewing');
+        if ($order->stageEntries()->whereIn('stage', ['finishing','packing'])->exists()) throw ValidationException::withMessages(['sewing' => __('ui.sewing.downstream_exists')]);
+    }
 }

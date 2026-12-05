@@ -81,7 +81,7 @@ class PackingController extends Controller
             ->addColumn('sku', fn (ProductionOrder $order) => $order->outputProduct?->code)
             ->addColumn('color', fn (ProductionOrder $order) => $order->line_color ?: '—')
             ->addColumn('size', fn (ProductionOrder $order) => $order->line_size ?: '—')
-            ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity), 4))
+            ->addColumn('wip_quantity', fn (ProductionOrder $order) => round(max(0, $order->incoming_quantity - $order->processed_quantity - $order->outside_quantity), 4))
             ->addColumn('shortage_quantity', fn (ProductionOrder $order) => round(max(0, $order->planned_quantity - $order->output_quantity), 4))
             ->toJson();
     }

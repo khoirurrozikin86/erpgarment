@@ -11,8 +11,12 @@ class CuttingTableQuery
         $cutting = fn (Builder $entries) => $entries->where('stage', 'cutting')->whereDate('processed_at', '<=', $to);
         $sewing = fn (Builder $entries) => $entries->where('stage', 'sewing')->whereDate('processed_at', '<=', $to);
 
+        $outside = app(\App\Domain\Subcontract\Services\SubcontractProductionWip::class)
+            ->outstandingByOrder($companyId, 'cutting', $to);
         return ProductionOrder::query()->where('company_id', $companyId)
+            ->leftJoinSub($outside, 'outside', fn ($join) => $join->on('outside.production_order_id', '=', 'production_orders.id'))
             ->select(['id', 'number', 'output_product_id', 'order_color', 'order_size', 'planned_quantity'])
+            ->selectRaw('COALESCE(outside.quantity, 0) AS outside_quantity')
             ->whereHas('stageEntries', $cutting)
             ->with('outputProduct:id,code,color,size')
             ->withSum(['stageEntries as cutting_good' => $cutting], 'good_quantity')

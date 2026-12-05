@@ -34,9 +34,27 @@ $(function () {
     }
     @isset($translation)
     $('#subcontract-list-table').on('submit', '.delete-issue, .confirm-issue', function (event) {
-        const confirmation = this.matches('.delete-issue') ? @json(__($translation.'.confirm_delete')) : @json(__($translation.'.confirm_prompt'));
-        if (!confirm(confirmation)) { event.preventDefault(); return; }
-        this.querySelector('button').disabled = true;
+        event.preventDefault();
+        const form = this;
+        const button = form.querySelector('button');
+        if (button.disabled) return;
+        button.disabled = true;
+        const deleting = form.matches('.delete-issue');
+
+        Swal.fire({
+            icon: deleting ? 'warning' : 'question',
+            title: deleting ? @json(__('ui.common.confirm_delete')) : @json(__($translation.'.confirm')),
+            text: deleting ? @json(__($translation.'.confirm_delete')) : @json(__($translation.'.confirm_prompt')),
+            showCancelButton: true,
+            confirmButtonText: deleting ? @json(__('ui.common.delete')) : @json(__($translation.'.confirm')),
+            cancelButtonText: @json(__('ui.common.cancel'))
+        }).then(result => {
+            if (result.isConfirmed) {
+                form.submit();
+            } else {
+                button.disabled = false;
+            }
+        });
     });
     @endisset
 });

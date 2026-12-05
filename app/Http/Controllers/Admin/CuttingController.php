@@ -41,7 +41,7 @@ class CuttingController extends Controller
    ->addColumn('color', fn ($order) => $order->line_color)
    ->addColumn('size', fn ($order) => $order->line_size)
    ->addColumn('cutting_total', fn ($order) => round((float) $order->cutting_good + (float) $order->cutting_reject, 4))
-   ->addColumn('cutting_wip', fn ($order) => round(max(0, (float) $order->cutting_good - (float) $order->sewing_input), 4))
+   ->addColumn('cutting_wip', fn ($order) => round(max(0, (float) $order->cutting_good - (float) $order->sewing_input - (float) $order->outside_quantity), 4))
    ->addColumn('shortage_quantity', fn ($order) => round(max(0, (float) $order->planned_quantity - (float) $order->cutting_good), 4))
    ->toJson();
  }

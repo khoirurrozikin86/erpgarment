@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Companies\Services\CompanyContext;
 use App\Domain\Subcontract\Actions\SaveSubcontractSemiFinishedAction;
+use App\Domain\Subcontract\Services\SubcontractProductionWip;
 use App\Domain\Subcontract\Queries\{SubcontractProductColumns, SubcontractSemiFinishedTableQuery};
 use App\Domain\Settings\Services\DocumentNumberService;
 use App\Http\Controllers\Controller;
@@ -38,7 +39,8 @@ class SubcontractSemiFinishedController extends Controller
             })->rawColumns(['actions']);
         foreach (SubcontractProductColumns::HEADINGS as $key => $label) {
             $table->addColumn('item_'.$key, fn (SubcontractSemiFinishedItem $row) =>
-                SubcontractProductColumns::values($row->product)[$key]);
+                $row->document?->production_order_id && $key === 'sku_code' ? $row->product?->code
+                    : SubcontractProductColumns::values($row->product, $row->product?->color, $row->product?->size)[$key]);
         }
 
         return $table->toJson();
@@ -69,6 +71,7 @@ class SubcontractSemiFinishedController extends Controller
     {
         abort_unless(auth()->user()->can('subcontract-semi-finished.create') || auth()->user()->can('subcontract-semi-finished.update'), 403);
         $table = DataTables::eloquent($query->productionOrders($company->id()))
+            ->addColumn('wip_product', fn (ProductionOrder $order) => $this->orderProductData($order))
             ->addColumn('actions', fn (ProductionOrder $order) => '<button type="button" class="btn btn-sm btn-primary js-select-semi-finished-mo" data-id="'.$order->id.'" data-number="'.e($order->number).'" data-buyer-po="'.e($order->buyer_po_number ?? '').'">'.e(__('ui.common.select')).'</button>')
             ->rawColumns(['actions']);
         foreach (SubcontractProductColumns::HEADINGS as $key => $label) {
@@ -103,9 +106,18 @@ class SubcontractSemiFinishedController extends Controller
         }
         if (array_key_exists('production_order_id', session()->getOldInput())) {
             $orderId = filter_var(old('production_order_id'), FILTER_VALIDATE_INT);
-            $order = $orderId ? ProductionOrder::where('company_id', $company->id())->find($orderId, ['id', 'number']) : null;
+            $order = $orderId ? ProductionOrder::where('company_id', $company->id())->find($orderId) : null;
             $entry['production_order_id'] = $order?->id;
             $entry['mo_number'] = $order?->number;
+        }
+
+        if (!empty($entry['production_order_id'])) {
+            $order = ProductionOrder::query()->where('company_id', $company->id())
+                ->with(['outputProduct.parentProduct', 'outputProduct.category'])->find($entry['production_order_id']);
+            if ($order) {
+                $entry['product'] = $this->orderProductData($order);
+                $entry['buyer_po_number'] = $order->buyer_po_number;
+            }
         }
 
         return view('super.subcontract-semi-finished.form', compact('document', 'entry', 'number'));
@@ -122,6 +134,16 @@ class SubcontractSemiFinishedController extends Controller
         $document->load(['items.product.unit:id,name,symbol', 'items.product.parentProduct:id,code', 'items.product.category:id,name', 'productionOrder:id,number,buyer_po_number']);
         $item = $document->items->first();
         return ['id' => $document->id, 'number' => $document->number, 'production_date' => $document->production_date?->toDateString(), 'production_order_id' => $document->production_order_id, 'mo_number' => $document->productionOrder?->number, 'buyer_po_number' => $document->buyer_po_number, 'description' => $document->description, 'product' => $item ? $this->productData($item->product, $item->product_id) : null, 'quantity' => $item?->quantity];
+    }
+
+    private function orderProductData(ProductionOrder $order): array
+    {
+        return [
+            ...SubcontractProductColumns::values($order->outputProduct, $order->line_color, $order->line_size),
+            'sku_code' => app(SubcontractProductionWip::class)->productCode($order, 'recorded'),
+            'category_name' => __('ui.workflow.work_in_process'),
+            'unit' => 'PCS',
+        ];
     }
 
     private function productData(?Product $product, ?int $productId = null): array
@@ -181,7 +203,7 @@ class SubcontractSemiFinishedController extends Controller
             'production_order_id' => ['nullable', 'integer', function ($attribute, $value, $fail) use ($company) { if (! ProductionOrder::query()->whereKey($value)->where('company_id', $company->id())->exists()) $fail(__('ui.subcontract_semi_finished.invalid_mo')); }],
             'buyer_po_number' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'product_id' => ['required', 'integer', function ($attribute, $value, $fail) { if (! app(SubcontractSemiFinishedTableQuery::class)->products()->whereKey($value)->exists()) $fail(__('ui.subcontract_semi_finished.invalid_product')); }],
+            'product_id' => [\Illuminate\Validation\Rule::excludeIf($request->filled('production_order_id')), 'required', 'integer', function ($attribute, $value, $fail) { if (! app(SubcontractSemiFinishedTableQuery::class)->products()->whereKey($value)->exists()) $fail(__('ui.subcontract_semi_finished.invalid_product')); }],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:9999999999999999.9999'],
         ])->validate();
     }
